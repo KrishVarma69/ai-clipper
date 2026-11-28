@@ -73,6 +73,7 @@ Each has a `_cover.jpg` and an `_upload-text.md` (title, description, hashtags, 
 
 The long videos were re-encoded to fit GitHub's 100 MB file limit (visually near-identical).
 
-## Why Does This Exist? — Shorts series (6 videos)
+## Why Does This Exist? — Shorts series (12 videos)
 Folder: `why-does-this-exist/`. Each Short has an `.mp4` (1080x1920, under 60 s), a `-cover.jpg` and a `-script.txt`; titles, descriptions, tags and sources are in `upload-text.md`.
-Post in number order (1 → 6), one every 2–3 days between Infinite IQ uploads.
+Post in number order, one a day; post #12 (Christmas) between Dec 15–20.
+All Shorts use the phone-safe layout (captions and text clear of the Shorts buttons and title area) and end on "SUBSCRIBE FOR MORE WHY?".
