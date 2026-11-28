@@ -10,7 +10,7 @@ Post one every 2–3 days between the Infinite IQ uploads. Recommended order (st
 
 ---
 
-## 1. why-lights-traffic.mp4
+## 1. 1-why-lights-traffic.mp4
 **Title:** The First Traffic Light Exploded 💥 #history #shorts
 **Description:**
 In December 1868, the world's first traffic light went up outside the Houses of Parliament in London. A few weeks later, it exploded.
@@ -20,7 +20,7 @@ Here's how a railway engineer's idea became red, amber and green.
 **Tags:** first traffic light, john peake knight, traffic light history, why traffic lights are red amber green, william potts, history shorts
 **Sources:** John Peake Knight's signal, Westminster, 10 Dec 1868 (gas lamp explosion, Jan 1869); electric signals Cleveland 1914; William Potts' three-colour signal, Detroit 1920.
 
-## 2. why-ambulance-backwards.mp4
+## 2. 2-why-ambulance-backwards.mp4
 **Title:** Why Is AMBULANCE Written Backwards? #history #shorts
 **Description:**
 It's so drivers can read it in their mirror. But the ambulance itself was born on a battlefield, thanks to Napoleon's surgeon, Dominique Jean Larrey, and his "flying ambulances".
@@ -29,7 +29,7 @@ It's so drivers can read it in their mirror. But the ambulance itself was born o
 **Tags:** why ambulance is written backwards, mirror writing ambulance, dominique jean larrey, flying ambulance, history of the ambulance, history shorts
 **Sources:** Larrey's ambulances volantes, French Revolutionary Wars, 1790s; Larrey later chief surgeon of Napoleon's Imperial Guard.
 
-## 3. why-qwerty-keyboard.mp4
+## 3. 3-why-qwerty-keyboard.mp4
 **Title:** Why Your Keyboard Isn't A, B, C ⌨️ #history #shorts
 **Description:**
 Every phone and laptop still carries a fix for a typewriter from 1868. Here's the story of Christopher Sholes and the QWERTY layout.
@@ -38,7 +38,7 @@ Every phone and laptop still carries a fix for a typewriter from 1868. Here's th
 **Tags:** why qwerty, qwerty keyboard history, christopher sholes, typewriter history, why keyboards are not alphabetical, history shorts
 **Sources:** Sholes & Glidden typewriter (patented 1868, sold to E. Remington and Sons 1873). The jamming explanation is the classic one; some historians argue telegraph operators also shaped the layout (the video says it's debated). Dvorak layout patented 1936.
 
-## 4. why-pencils-yellow.mp4
+## 4. 4-why-pencils-yellow.mp4
 **Title:** Why Are Pencils Yellow? ✏️ #history #shorts
 **Description:**
 There's no lead in a "lead" pencil — there never was. And the yellow paint? A luxury trick from around 1890 that everyone copied.
@@ -47,7 +47,7 @@ There's no lead in a "lead" pencil — there never was. And the yellow paint? A 
 **Tags:** why are pencils yellow, koh-i-noor pencil, borrowdale graphite, why is it called pencil lead, pencil history, history shorts
 **Sources:** Borrowdale graphite (Cumbria, 1500s); L&C Hardtmuth's yellow Koh-i-Noor pencil, c. 1889–90. The "Chinese graphite / imperial yellow" explanation is presented as a popular story, not proven fact.
 
-## 5. why-train-track-gauge.mp4
+## 5. 5-why-train-track-gauge.mp4
 **Title:** Why Are Train Tracks 4 ft 8½ in Apart? 🚂 #history #shorts
 **Description:**
 Not because of Roman chariots. It's the width of a horse-drawn coal wagon in northern England — kept by George Stephenson and spread around the world.
@@ -56,7 +56,7 @@ Not because of Roman chariots. It's the width of a horse-drawn coal wagon in nor
 **Tags:** standard gauge, why 4 ft 8.5 in, railway gauge history, george stephenson, brunel broad gauge, gauge war, history shorts
 **Sources:** Killingworth colliery wagonways (~4 ft 8 in); Liverpool & Manchester Railway 1830 (4 ft 8½ in); GWR 7 ft broad gauge; final broad gauge conversion, May 1892 (over 170 miles in one weekend). Standard gauge is used on roughly 55% of the world's railways.
 
-## 6. why-buttons-left-right.mp4
+## 6. 6-why-buttons-left-right.mp4
 **Title:** Why Women's Buttons Are on the Left 👗 #history #shorts
 **Description:**
 Men's buttons on the right, women's on the left. Nobody wrote down why — but historians have a favourite theory involving maids.
