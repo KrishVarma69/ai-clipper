@@ -68,3 +68,49 @@ Men's buttons on the right, women's on the left. Nobody wrote down why — but h
 ---
 **Pinned comment idea (all six):** "Which everyday object should we explain next? 👇"
 **Instagram:** same captions work; use 3–5 hashtags, post 8:00 PM IST, cover = the matching *-cover.jpg.
+
+---
+# Part 2 (videos 7–12)
+Post order: 7 → 11 between Dec 1–15, and **12 (Christmas) between Dec 15–20** so it peaks before Christmas.
+
+## 7. 7-why-stop-sign-octagon.mp4
+**Title:** Why Stop Signs Have 8 Sides 🛑 #history #shorts
+**Description:** In 1923, American highway engineers made a rule: the more sides a sign has, the more dangerous the spot. And stop signs weren't red until 1954.
+#history #roadsigns #didyouknow #funfacts #shorts
+**Tags:** why are stop signs octagons, stop sign history, why stop signs are red, road sign shapes, history shorts
+**Sources:** Mississippi Valley Association of State Highway Departments, 1923 sign-shape system; yellow stop signs until the 1954 MUTCD made them red.
+
+## 8. 8-why-ok-joke.mp4
+**Title:** "OK" Started as a Joke 😂 #history #shorts
+**Description:** The world's most used word began as a misspelling gag in an 1839 Boston newspaper, then a presidential campaign made it famous.
+#history #words #etymology #didyouknow #shorts
+**Tags:** origin of ok, where does ok come from, oll korrect, old kinderhook, martin van buren, word origins, history shorts
+**Sources:** Boston Morning Post, 23 March 1839 (research of Allen Walker Read); Van Buren's 1840 "O.K. Club"; telegraph use.
+
+## 9. 9-why-week-seven-days.mp4
+**Title:** Why a Week Has 7 Days 🪐 #history #shorts
+**Description:** Not ten, not five. Many historians trace it to seven moving lights in the night sky, and some of our day names come from Norse gods.
+#history #space #calendar #didyouknow #shorts
+**Tags:** why 7 days in a week, seven day week origin, days of the week names, norse gods days, constantine sunday, history shorts
+**Sources:** Mesopotamian astronomy and lunar phases (theory); Jewish Sabbath week; Roman planetary week; Constantine's Sunday law, 321 AD; Old English day names (Tiw, Woden, Thor, Frigg).
+
+## 10. 10-why-jeans-tiny-pocket.mp4
+**Title:** What's the Tiny Pocket on Your Jeans For? 👖 #history #shorts
+**Description:** It was made for a pocket watch. The story of tailor Jacob Davis, copper rivets and Levi Strauss.
+#history #jeans #fashionhistory #didyouknow #shorts
+**Tags:** tiny pocket on jeans, watch pocket, jacob davis, levi strauss 1873, history of jeans, copper rivets, history shorts
+**Sources:** Jacob Davis, Reno, Nevada (1870); US patent with Levi Strauss & Co., 20 May 1873.
+
+## 11. 11-why-barber-pole.mp4
+**Title:** Why Barber Poles Are Red and White 💈 #history #shorts
+**Description:** Barbers used to be surgeons, and the pole was their sign. Bloodletting, bandages and the 1745 split.
+#history #barber #medievalhistory #didyouknow #shorts
+**Tags:** why barber poles are red and white, barber surgeon, bloodletting history, barber pole meaning, history shorts
+**Sources:** Medieval barber-surgeons; London's Company of Surgeons split from the barbers in 1745. The drying-bandages detail is presented as "the story goes".
+
+## 12. 12-why-christmas-december-25.mp4
+**Title:** Why Is Christmas on December 25? 🎄 #history #shorts
+**Description:** The Bible never gives a date. The first record of a December 25 celebration is from Rome in 336 — and there are two main theories why.
+#history #christmas #ancientrome #didyouknow #shorts
+**Tags:** why is christmas on december 25, christmas history, saturnalia, origin of christmas date, history shorts
+**Sources:** Chronograph of 354 (records a 25 December celebration in Rome, 336); Saturnalia (17–23 Dec); Sol Invictus festival; the 25 March "calculation" theory. Presented as competing theories.
