@@ -51,3 +51,8 @@ All times IST. Long episodes go out at 9:00 PM and Shorts at 6:00 PM. Every vide
 2. Altered or synthetic content: set to "Yes" on all 32 (AI voices).
 3. On each Short, set Related video to its long episode.
 4. Pin the comment from each episode's upload-text.md.
+
+## Shorts re-uploaded with cover frames (29 Nov 2026)
+All 24 Infinite IQ Shorts were re-uploaded with a 0.5 s cover frame at the start, on the same dates (12:30 UTC / 6 PM IST).
+The old copies are now private: delete them in YouTube Studio.
+New IDs for the last batch, 25 Dec to 1 Jan: g6w32HkeDrM, jrFVJn1oOko, _BGbVtehIbI, -CCPH-T2qeU, YFVrE2HoBe8, c6XEaIvK4WM, voK2UNvP_HI, 9gTOCZH5c1s.
