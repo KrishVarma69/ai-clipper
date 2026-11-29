@@ -20,7 +20,7 @@ if cl>0:
 im=im.resize((1280,720),Image.LANCZOS); W,H=im.size
 im=ImageEnhance.Brightness(im).enhance(float(os.environ.get('BRIGHT','1.0')))
 # background treatment: everything left of hero gets blurred, desaturated, dimmed (gradient mask)
-bg=im.filter(ImageFilter.GaussianBlur(2.2)); bg=ImageEnhance.Color(bg).enhance(0.85); bg=ImageEnhance.Brightness(bg).enhance(float(os.environ.get('BGDIM','0.72')))
+bg=im.filter(ImageFilter.GaussianBlur(float(os.environ.get('BLUR','2.2')))); bg=ImageEnhance.Color(bg).enhance(0.85); bg=ImageEnhance.Brightness(bg).enhance(float(os.environ.get('BGDIM','0.72')))
 mask=Image.linear_gradient('L').rotate(90,expand=True).resize((W,H))   # left=255? check
 g=np.zeros((H,W),np.uint8); x0=int(hx*W)
 for x in range(W): g[:,x]=255 if x<x0-120 else (0 if x>x0+40 else int(255*(x0+40-x)/160))
