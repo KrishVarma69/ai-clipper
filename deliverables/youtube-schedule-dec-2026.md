@@ -21,6 +21,7 @@ All times IST. Long episodes go out at 9:00 PM and Shorts at 6:00 PM. Every vide
 
 | Date | Short (6 PM) | Video ID |
 |---|---|---|
+| Nov 30 | 10 Genius Hacks That Changed History (list-Short pilot) | pHyH4lYgLg0 |
 | Dec 7 | He Built an Earthquake Detector From Wine | v-327IdP_Jo |
 | Dec 10 | Why Romans Tied Pillows to Their Heads | kxYnzmirtC8 |
 | Dec 11 | The Gold… or the People? | 4P0C0zmxPpA |
