@@ -19,8 +19,11 @@ laughing, thinking with a hand on his chin. Plain light grey background, even li
 Glossy, vibrant 2D cartoon YouTube thumbnail style, thick clean outlines, soft cel shading, saturated colours, strong rim
 light on the character, shallow depth of field with soft bokeh, cinematic lighting, high contrast, 16:9. The hero is
 large, right of centre, his head about 40% of the image height and cropped at the chest. Keep the left third simpler for
-the title text. Same hero as the reference image: round glossy black head, red hoodie, gold infinity headband. No
-watermark, no extra text.
+the title text. Same hero as the attached reference sheet (brand/hero-OFFICIAL-sheet.png): glossy round black head with no
+nose, white half-lidded confident eyes, black fedora with a red band and small gold infinity pin, red hoodie with white
+drawstrings and a gold "PTT" monogram in a circle on the chest, slim black gloves, charcoal cargo joggers with a gold side
+stripe, red sneakers. No watermark, no extra text.
+(The earlier hero with the gold headband is retired: wherever a scene below says "hero", it means this fedora hero.)
 
 ## 1. Rome, 64 AD (EP 1)
 The hero stands in a narrow ancient Roman street at dusk while wooden tenement buildings behind him burst into huge
