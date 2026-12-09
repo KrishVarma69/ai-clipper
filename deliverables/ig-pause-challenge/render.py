@@ -8,6 +8,7 @@ W, H, FPS, N = 1080, 1920, 30, 60          # 2 seconds
 HIT = 30                                    # the one aligned frame
 CX, CY = 540, 1040                          # outline centre
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'pause-challenge.mp4'
+BOTTLE = sys.argv[2] if len(sys.argv) > 2 else None   # cut-out PNG of a real bottle
 I = '/usr/share/fonts/opentype/inter/'
 def F(w, s): return ImageFont.truetype(I + f'Inter-{w}.otf', s)
 CTA = ["YOU DID IT!", "Comment  PAUSED", "+ send me this screenshot", "I'll DM you my No. 1", "compliment-getter"]
@@ -33,9 +34,22 @@ def bottle():
     d.line((125, 405, 255, 405), fill=(196, 160, 88, 255), width=3); d.line((145, 435, 235, 435), fill=(196, 160, 88, 160), width=2)
     return im
 
-B = bottle(); BW, BH = B.size
+def real_bottle(path, h=620):
+    b = Image.open(path).convert('RGBA'); b = b.crop(b.getbbox())
+    b = b.resize((round(b.width * h / b.height), h), Image.LANCZOS)
+    pad = 40; c = Image.new('RGBA', (b.width + 2 * pad, h + 2 * pad), 0)
+    glow = Image.new('RGBA', c.size, (255, 180, 90, 0)); ga = Image.new('L', c.size, 0); ga.paste(b.split()[3], (pad, pad))
+    glow.putalpha(ga.filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.55)))
+    c.alpha_composite(glow); c.alpha_composite(b, (pad, pad)); return c, b, pad
+
+if BOTTLE:
+    B, _raw, _pad = real_bottle(BOTTLE)
+    _shape = Image.new('L', B.size, 0); _shape.paste(_raw.split()[3].point(lambda v: 255 if v > 128 else 0), (_pad, _pad))
+else:
+    B = bottle(); _shape = None
+BW, BH = B.size
 # outline from the bottle's alpha: dilate minus original, in red
-a = B.split()[3].point(lambda v: 255 if v > 0 else 0)
+a = _shape if _shape is not None else B.split()[3].point(lambda v: 255 if v > 0 else 0)
 ring = Image.fromarray(np.clip(np.array(a.filter(ImageFilter.MaxFilter(17))).astype(int) - np.array(a.filter(ImageFilter.MaxFilter(3))).astype(int), 0, 255).astype(np.uint8))
 OUTLINE = Image.new('RGBA', B.size, (235, 30, 30, 255)); OUTLINE.putalpha(ring)
 
