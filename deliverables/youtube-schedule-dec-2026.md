@@ -57,3 +57,15 @@ All times IST. Long episodes go out at 9:00 PM and Shorts at 6:00 PM. Every vide
 All 24 Infinite IQ Shorts were re-uploaded with a 0.5 s cover frame at the start, on the same dates (12:30 UTC / 6 PM IST).
 The old copies are now private: delete them in YouTube Studio.
 New IDs for the last batch, 25 Dec to 1 Jan: g6w32HkeDrM, jrFVJn1oOko, _BGbVtehIbI, -CCPH-T2qeU, YFVrE2HoBe8, c6XEaIvK4WM, voK2UNvP_HI, 9gTOCZH5c1s.
+
+## Stickman vs. History (new series), Ep 1: Ancient Rome
+Uploaded private with publishAt (vidIQ), category Education.
+
+| Publishes (IST) | Type | Title | Video |
+|---|---|---|---|
+| Wed Dec 30, 9:00 PM | Long (2:00) | Stickman vs. Ancient Rome \| Stickman vs. History Ep 1 | https://www.youtube.com/watch?v=GIzZ2MoI6sk |
+| Sat Jan 2, 6:00 PM | Short | He Can't Jump This Gap... | https://www.youtube.com/watch?v=W3OXmcuSaAc |
+| Sun Jan 3, 6:00 PM | Short | Stickman vs. a Roman Chariot Race | https://www.youtube.com/watch?v=GddwlXMHsKI |
+| Mon Jan 4, 6:00 PM | Short | Stickman vs. a Gladiator (Boss Fight) | https://www.youtube.com/watch?v=hms4VV_0WIg |
+
+Next free slots: long from Jan 2 (every 3 days), Shorts from Jan 5.
