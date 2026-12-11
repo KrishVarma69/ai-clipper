@@ -68,4 +68,15 @@ Uploaded private with publishAt (vidIQ), category Education.
 | Sun Jan 3, 6:00 PM | Short | Stickman vs. a Roman Chariot Race | https://www.youtube.com/watch?v=GddwlXMHsKI |
 | Mon Jan 4, 6:00 PM | Short | Stickman vs. a Gladiator (Boss Fight) | https://www.youtube.com/watch?v=hms4VV_0WIg |
 
-Next free slots: long from Jan 2 (every 3 days), Shorts from Jan 5.
+
+## Stickman vs. History, Ep 2: Titanic
+Uploaded private with publishAt (vidIQ), category Education, custom thumbnail attached.
+
+| Publishes (IST) | Type | Title | Video |
+|---|---|---|---|
+| Sat Jan 2, 9:00 PM | Long (1:59) | Stickman vs. the Titanic \| Stickman vs. History Ep 2 | https://www.youtube.com/watch?v=BfpAgIaBJUM |
+| Tue Jan 5, 6:00 PM | Short | He Saw the Iceberg First... | https://www.youtube.com/watch?v=BykgdSnjvqM |
+| Wed Jan 6, 6:00 PM | Short | Full Steam Ahead on the Titanic | https://www.youtube.com/watch?v=0Kao4suQYyU |
+| Thu Jan 7, 6:00 PM | Short | Escape the Titanic! | https://www.youtube.com/watch?v=oH0rXKovKQU |
+
+Next free slots: long from Jan 5 (every 3 days), Shorts from Jan 8.
