@@ -2,7 +2,9 @@
 import math, subprocess, sys, numpy as np
 from PIL import Image, ImageDraw
 from px import *
-import rome
+import importlib, os
+rome = importlib.import_module(os.environ.get('EP', 'rome'))
+ERA = getattr(rome, 'ERA', 'ANCIENT ROME . 80 AD')
 
 FPS, SR = 30, 44100
 
@@ -31,7 +33,7 @@ def overlay_short(r, t, hook, sub):
         lines = wrap(r['fact'], 27)[:6]
         for i, ln in enumerate(lines): ctext(can, ln, 252 + i * 10, (255, 255, 255), 1, 180)
     else:
-        ctext(can, 'ANCIENT ROME . 80 AD', 262, (250, 205, 70), 1, 180)
+        ctext(can, ERA, 262, (250, 205, 70), 1, 180)
     return can
 
 # ------------------------------------------------------------------ audio
@@ -49,11 +51,12 @@ def noise(n, seed=0): return np.random.default_rng(seed).uniform(-1, 1, n)
 
 PROG = {'street': ([0, 9, 5, 7], 60, 150, 'maj'), 'circus': ([9, 5, 0, 7], 60, 172, 'min'),
         'boss': ([9, 9, 5, 4], 57, 160, 'min'), 'intro': ([0, 5, 7, 7], 60, 140, 'maj'),
-        'card': ([0, 0, 7, 7], 60, 140, 'maj'), 'end': ([0, 5, 7, 0], 60, 132, 'maj')}
+        'card': ([0, 0, 7, 7], 60, 140, 'maj'), 'end': ([0, 5, 7, 0], 60, 132, 'maj'), 'night': ([9, 5, 0, 4], 57, 112, 'min')}
 LEAD = [0, 2, 4, 2, 1, 2, 4, 6, 4, 2, 1, 0, 1, 2, 3, 4]       # chord-tone indices per 16th (rests = -1 applied)
 RHY = [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1]
 
 def music(kind, dur):
+    if kind == 'quiet': return np.zeros(int(dur * SR))
     roots, base, bpm, q = PROG[kind]; st = 60 / bpm / 4; n = int(dur * SR); out = np.zeros(n)
     third = 4 if q == 'maj' else 3
     steps = int(dur / st) + 1
@@ -71,7 +74,7 @@ def music(kind, dur):
             out[seg_] += .10 * sq(f, m, .25 if kind != 'boss' else .125)[:m] * env(m, r=.05)
         if s16 % 2 == 0:                                                       # bass
             f = hz(chord[0] - 12 + (7 if s16 % 8 == 4 else 0)); out[seg_] += .20 * tri(f, m)[:m] * env(m, r=.03)
-        if kind not in ('card',):                                              # drums
+        if kind not in ('card', 'night') or (kind == 'night' and False):                                              # drums
             if s16 % 8 == 0: kk = np.sin(2 * np.pi * np.cumsum(np.linspace(140, 40, m)) / SR) * env(m, r=.08); out[seg_] += .35 * kk
             if s16 % 8 == 4: out[seg_] += .14 * noise(m, k) * env(m, r=.07)
             if s16 % 2 == 1: out[seg_] += .05 * noise(m, k + 7) * env(m, r=.02)
@@ -110,6 +113,19 @@ def sfx(name):
     if name == 'drop': return notes([60, 55], .12, .2)
     if name == 'fanfare': return notes([60, 64, 67, 72, 67, 72], .12, .22)
     if name == 'tally': return np.concatenate([notes([84], .03, .12)] * 30)
+    if name == 'horn':
+        n = int(1.4 * SR); tt = np.arange(n) / SR
+        w = sum(np.sign(np.sin(2 * np.pi * f * tt)) for f in (110, 138.6)) * .5
+        return .22 * np.convolve(w, np.ones(12) / 12, 'same') * env(n, a=.08, r=.3)
+    if name == 'bell':
+        n = int(.5 * SR); tt = np.arange(n) / SR; return .3 * (np.sin(2 * np.pi * 1760 * tt) + .4 * np.sin(2 * np.pi * 4400 * tt)) * np.exp(-tt * 7)
+    if name == 'shovel':
+        return np.concatenate([.3 * noise(int(.1 * SR), 21) * env(int(.1 * SR), r=.08), sfx('clunk') * .5])
+    if name == 'water':
+        n = int(3.0 * SR); return .3 * np.convolve(noise(n, 31), np.ones(40) / 40, 'same') * env(n, a=.6, r=1.0)
+    if name == 'scrape':
+        n = int(1.6 * SR); tt = np.arange(n) / SR
+        return .3 * (noise(n, 41) * .6 + np.sign(np.sin(2 * np.pi * np.cumsum(np.linspace(90, 40, n)) / SR)) * .4) * env(n, a=.05, r=.5)
     return np.zeros(1)
 
 def scene_audio(sc):
@@ -148,20 +164,23 @@ def short_cover(sc, hook, t_pick):
     r = sc[0](t_pick); c = overlay_short(r, 0, hook, '')
     return c.resize((1080, 1920), Image.NEAREST)
 
-SHORTS = [  # scene index, hook, subtitle, cover moment
+SHORTS_ROME = [  # scene index, hook, subtitle, cover moment
     (3, "HE CAN'T JUMP THIS GAP...", 'LEVEL 1-2 . THE AQUEDUCT', 15.0),
     (4, 'CROSS THE CHARIOT RACE!', 'LEVEL 1-3 . CIRCUS MAXIMUS', 7.0),
     (5, 'BOSS FIGHT: THE GLADIATOR', 'LEVEL 1-4 . THE COLOSSEUM', 6.0),
 ]
 
+SHORTS = getattr(rome, 'SHORTS', SHORTS_ROME)
+PREFIX = getattr(rome, 'PREFIX', 'ep1'); LONG = getattr(rome, 'LONG', 'ep1-rome-LONG.mp4')
+
 if __name__ == '__main__':
     outdir = sys.argv[1]; what = sys.argv[2] if len(sys.argv) > 2 else 'all'
     if what in ('all', 'long'):
         audio = np.concatenate([scene_audio(sc) for sc in rome.SCENES])
-        encode(long_frames(), audio, f'{outdir}/ep1-rome-LONG.mp4', (1920, 1080)); print('long done')
+        encode(long_frames(), audio, f'{outdir}/{LONG}', (1920, 1080)); print('long done')
     if what in ('all', 'shorts'):
         for k, (si, hook, sub, tc) in enumerate(SHORTS, 1):
             sc = rome.SCENES[si]; cover = short_cover(sc, hook, tc)
-            cover.save(f'{outdir}/ep1-short{k}-cover.jpg', quality=92)
+            cover.save(f'{outdir}/{PREFIX}-short{k}-cover.jpg', quality=92)
             audio = np.concatenate([np.zeros(int(.5 * SR)), scene_audio(sc)])
-            encode(short_frames(sc, hook, sub, cover), audio, f'{outdir}/ep1-short{k}.mp4', (1080, 1920)); print('short', k)
+            encode(short_frames(sc, hook, sub, cover), audio, f'{outdir}/{PREFIX}-short{k}.mp4', (1080, 1920)); print('short', k)
