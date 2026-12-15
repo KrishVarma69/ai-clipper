@@ -19,37 +19,39 @@ All times IST. Long episodes go out at 9:00 PM and Shorts at 6:00 PM. Every vide
 | Dec 24 | ...in the Black Death? | zrTVS4ZMgA8 |
 | Dec 27 | ...at Thermopylae? | -fJKPWce4Zs |
 
+Shorts IDs below are the live copies (re-uploaded 29 Nov). The old copies are private with no publish date.
+
 | Date | Short (6 PM) | Video ID |
 |---|---|---|
 | Nov 30 | 10 Genius Hacks That Changed History (list-Short pilot) | pHyH4lYgLg0 |
-| Dec 7 | He Built an Earthquake Detector From Wine | v-327IdP_Jo |
-| Dec 10 | Why Romans Tied Pillows to Their Heads | kxYnzmirtC8 |
-| Dec 11 | The Gold… or the People? | 4P0C0zmxPpA |
-| Dec 12 | How a Clock Becomes a Map | nA9B_363S58 |
-| Dec 13 | Why Shackleton's Men Ate Penguins | t-z4GRMYWb0 |
-| Dec 14 | The Slope… or the Night? | I63HwV8H5lg |
-| Dec 15 | Apollo 13's Square Peg in a Round Hole | odHZWWqznMI |
-| Dec 16 | How Apollo 13 Steered Using the Earth | n5Y-csPS8jE |
-| Dec 17 | His Pride… or the Crew? | fkHn18FZDxI |
-| Dec 18 | Dried Peas Found the Enemy Tunnel | AJqFZRm3HQ4 |
-| Dec 19 | They Got Into the Castle Through the Toilet | h4yf4bVKm4Y |
-| Dec 20 | His Orders… or 400 People? | MGN8-aoPM9M |
-| Dec 21 | They Turned Army Trucks Into a Pier | CeCFs2SOxGU |
-| Dec 22 | Why Soft Sand Saved Lives at Dunkirk | lX5d-5fhzw8 |
-| Dec 23 | Home… or One More Trip? | gpW4fsv6ClA |
-| Dec 24 | Why Egyptians Poured Water on the Sand | Jn4k855g4oo |
-| Dec 25 | How the Pyramid Points Exactly North | Y7K7zNjnj00 |
-| Dec 26 | The Prize… or Ipi? | 7XH3g7oya2Y |
-| Dec 27 | The Black Death Was Hiding in Fleas | MVJ9RxNXe1U |
-| Dec 28 | Where the Word "Quarantine" Comes From | TwAsm7j99QM |
-| Dec 29 | The Book… or His Sister? | KNbzpiWsRsM |
-| Dec 30 | Why 300 Spartans Chose This Pass | gAL8_gYyyZE |
-| Dec 31 | The Leaves That Gave Away an Army | lE7Eql7sHhs |
-| Jan 1 | Glory… or the Ships? | c4PJCGQjO2k |
+| Dec 7 | He Built an Earthquake Detector From Wine | rF4xwF6qy_Y |
+| Dec 10 | Why Romans Tied Pillows to Their Heads | BO_NNiDYAs4 |
+| Dec 11 | The Gold… or the People? | IYb-M-BGuvo |
+| Dec 12 | How a Clock Becomes a Map | j064AP_9MsU |
+| Dec 13 | Why Shackleton's Men Ate Penguins | SN-j8FLJs6s |
+| Dec 14 | The Slope… or the Night? | NI89JJ3x_VI |
+| Dec 15 | Apollo 13's Square Peg in a Round Hole | nT2f0-SmrpQ |
+| Dec 16 | How Apollo 13 Steered Using the Earth | DTrbrmQfW5I |
+| Dec 17 | His Pride… or the Crew? | XbrXBBpAKz0 |
+| Dec 18 | Dried Peas Found the Enemy Tunnel | qX2yLqB5abQ |
+| Dec 19 | They Got Into the Castle Through the Toilet | bUJK_EiykdA |
+| Dec 20 | His Orders… or 400 People? | UiT6eILeYBc |
+| Dec 21 | They Turned Army Trucks Into a Pier | vzhiLk4ch7U |
+| Dec 22 | Why Soft Sand Saved Lives at Dunkirk | AEwuWcgDuDo |
+| Dec 23 | Home… or One More Trip? | Ym1GGIiLVN4 |
+| Dec 24 | Why Egyptians Poured Water on the Sand | _6IPA2K8jOM |
+| Dec 25 | How the Pyramid Points Exactly North | g6w32HkeDrM |
+| Dec 26 | The Prize… or Ipi? | jrFVJn1oOko |
+| Dec 27 | The Black Death Was Hiding in Fleas | _BGbVtehIbI |
+| Dec 28 | Where the Word "Quarantine" Comes From | -CCPH-T2qeU |
+| Dec 29 | The Book… or His Sister? | YFVrE2HoBe8 |
+| Dec 30 | Why 300 Spartans Chose This Pass | c6XEaIvK4WM |
+| Dec 31 | The Leaves That Gave Away an Army | voK2UNvP_HI |
+| Jan 1 | Glory… or the Ships? | 9gTOCZH5c1s |
 
 ## Still to do by hand in YouTube Studio
 1. Thumbnails for the 8 long episodes (files: deliverables/infinite-iq-in-history/epN-*/epN-*-thumbnail.jpg).
-2. Altered or synthetic content: set to "Yes" on all 32 (AI voices).
+2. Altered or synthetic content: set to "Yes" on all 32 (AI voices). (15 Dec: the line "Narration and character voices in this video are AI-generated." was added to all 32 descriptions; the Studio setting still has to be done by hand.)
 3. On each Short, set Related video to its long episode.
 4. Pin the comment from each episode's upload-text.md.
 
