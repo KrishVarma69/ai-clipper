@@ -12,8 +12,9 @@ import { ocean, deck, cabin, crowsnest, radio, corridor, plan, titanicExtras, ac
 import { harbour, gate, farm, study, plagueExtras, accessoryP } from '../sets/plague16.js';
 import { vista, bakery, slope, forum, villa, road, pompeiiExtras, accessoryPo } from '../sets/pompeii16.js';
 import { icefield, camp, sea, island, ridge, station, hold, shackExtras, accessoryS } from '../sets/shack16.js';
+import { moscow, winter, warcamp, dunes } from '../sets/hist16.js';
 
-const SETS = { home, classroom, studio, street, bridge, bedroom, bus, fullery, insula, rooftop, circus, ocean, deck, cabin, crowsnest, radio, corridor, plan, harbour, gate, farm, study, vista, bakery, slope, forum, villa, road, icefield, camp, sea, island, ridge, station, hold };
+const SETS = { home, classroom, studio, street, bridge, bedroom, bus, fullery, insula, rooftop, circus, ocean, deck, cabin, crowsnest, radio, corridor, plan, harbour, gate, farm, study, vista, bakery, slope, forum, villa, road, icefield, camp, sea, island, ridge, station, hold, moscow, winter, warcamp, dunes };
 const ui = () => S().ui;
 const SAFE9 = () => E.W * V(0.9, 0.64), SAFEX = () => E.W * V(0.5, 0.47);   // 9:16: phone crop + Shorts buttons
 const step = (t, v) => (Array.isArray(v) ? v.reduce((acc, [tt, x]) => (t >= tt ? x : acc), v[0][1]) : v);
@@ -346,6 +347,17 @@ T.race = (g, t, info) => {
   overlay(g, t, info);
 };
 
+T.seamap = (g, t, info) => {   // generic 3-point distance map: target + near (did nothing) + far (raced in)
+  UI.blueprint(g); const T0 = [E.W * 0.5, E.H * 0.42], N = [E.W * 0.3, E.H * 0.34], F = [E.W * 0.76, E.H * 0.6];
+  const pulse = 0.5 + 0.5 * Math.sin(t * 5); circle(g, T0[0], T0[1], 16, '#ff6f61'); for (let k = 0; k < 3; k++) { const ph = (t * 0.7 + k / 3) % 1; ring(g, T0[0], T0[1], 20 + ph * 220, 3, alpha('#ff6f61', 0.6 * (1 - ph))); }
+  text(g, info.target || 'TITANIC', T0[0], T0[1] - 40, { size: 32, color: '#ff6f61', font: FONTS.ui, weight: 900 });
+  const sh = (P, lab, col, sub) => { circle(g, P[0], P[1], 13, col); text(g, lab, P[0], P[1] + 44, { size: 30, color: col, font: FONTS.ui, weight: 900 }); if (sub) text(g, sub, P[0], P[1] + 80, { size: 24, color: alpha(col, 0.8), font: FONTS.ui, weight: 900 }); };
+  if (info.near !== false) { g.save(); g.setLineDash([10, 12]); seg(g, [N, T0], 3, alpha('#8fc8ff', 0.6)); g.restore(); sh(N, info.nearLab || 'CALIFORNIAN', '#8fc8ff', info.nearSub || '< 20 MILES'); }
+  if (info.far !== false) { const p = ease.inOut(prog(t, info.farAt ?? 0.4, (info.farAt ?? 0.4) + (info.farDur ?? 2.5))) * (info.farTo ?? 0); const e = [lerp(F[0], T0[0], p), lerp(F[1], T0[1], p)];
+    g.save(); g.setLineDash([10, 12]); seg(g, [F, T0], 3, alpha('#e9b949', 0.4)); g.restore(); seg(g, [F, e], 8, '#e9b949'); sh(F, info.farLab || 'CARPATHIA', '#e9b949', info.farSub || '58 MILES'); circle(g, e[0], e[1], 12, '#fff'); }
+  overlay(g, t, info);
+};
+
 T.concept = (g, t, info) => {
   UI.blueprint(g); const a1 = ease.out(prog(t, 0.0, 0.4)), a2 = ease.outBack(prog(t, info.at ?? 1.2, (info.at ?? 1.2) + 0.45));
   text(g, info.top || 'PSYCHOLOGISTS CALL IT', E.W / 2, E.H * 0.4, { size: 40, color: alpha('#ffffff', 0.85), font: FONTS.ui, weight: 900, spacing: 8, alpha: a1 });
@@ -359,7 +371,7 @@ T.end = (g, t, info) => { UI.endScreen(g, t, { question: info.question || 'What 
 // ---------- register every shot of the story
 for (const s of E.shots) {
   const p = s.params || {}; const fn = T[p.type || 'scene'];
-  const still = ['concept', 'race', 'num', 'curve', 'bars', 'line', 'map', 'thermo', 'storage', 'doc'].includes(p.type);
+  const still = ['seamap', 'concept', 'race', 'num', 'curve', 'bars', 'line', 'map', 'thermo', 'storage', 'doc'].includes(p.type);
   registerShot(s.id, { draw(g, t, info) {
     const off = info.tOff || 0, D = info.durTotal || info.dur, tt = t + off, ii = info.durTotal ? { ...info, dur: D } : info;
     if (!still) { fn(g, tt, ii); return brand(g); }
