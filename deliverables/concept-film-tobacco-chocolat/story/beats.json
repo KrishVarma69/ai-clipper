@@ -1,0 +1,38 @@
+[
+ {
+  "clip": "c1-reveal",
+  "pill": "SAME BOTTLE",
+  "vo": "Two men bought the exact same bottle.",
+  "vo_dur": 2.3893333333333335
+ },
+ {
+  "clip": "c5-overspray",
+  "pill": "12 SPRAYS",
+  "vo": "The first one believed more is more. Twelve sprays. Neck, shirt... even the car.",
+  "vo_dur": 5.975333333333333
+ },
+ {
+  "clip": "c4-press",
+  "pill": "JUST TWO",
+  "vo": "The second one gave it just two.",
+  "vo_dur": 1.8986666666666667
+ },
+ {
+  "clip": "c3-drip",
+  "pill": "COCOA \u00b7 TOBACCO \u00b7 ORANGE",
+  "vo": "But this is Tobacco Chocolat. Dark chocolate, cocoa smoke, sweet tobacco. On skin, it only gets richer.",
+  "vo_dur": 7.722666666666667
+ },
+ {
+  "clip": "c2-orbit",
+  "pill": "LEANING IN",
+  "vo": "By dessert, everyone was leaning away from the first guy... and leaning in to the second. What are you wearing?",
+  "vo_dur": 6.828666666666667
+ },
+ {
+  "clip": "hero",
+  "pill": "JUST ENOUGH",
+  "vo": "A gourmand rewards restraint. You may overspray... but not this one.",
+  "vo_dur": 5.634
+ }
+]
