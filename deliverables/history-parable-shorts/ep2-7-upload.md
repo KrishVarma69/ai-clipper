@@ -119,3 +119,17 @@ Animated with AI-assisted tools; narration is an AI voice. Sources: McCullough, 
 **Tags:** wright brothers, samuel langley, first flight, kitty hawk, overconfidence bias, history shorts, psychology explained, aviation history
 
 **Pinned comment:** The Wrights crashed small hundreds of times so they wouldn't crash big once. What are you testing right now?
+
+---
+
+## Scheduled on YouTube (16 Dec 2026)
+All uploaded private and set to go public at 8:00 PM IST.
+
+| Ep | Video | Goes public |
+|---|---|---|
+| 2 | https://www.youtube.com/watch?v=uxANzZTXzWQ | 18 Dec |
+| 3 | https://www.youtube.com/watch?v=RTdPisaJh_M | 19 Dec |
+| 4 | https://www.youtube.com/watch?v=siDFBEuyLpc | 20 Dec |
+| 5 | https://www.youtube.com/watch?v=tBLMsyDu-kg | 21 Dec |
+| 6 | https://www.youtube.com/watch?v=SSCen_FqUxU | 22 Dec |
+| 7 | https://www.youtube.com/watch?v=vWFdhzFGkFQ | 23 Dec |
