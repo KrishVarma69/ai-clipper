@@ -50,6 +50,18 @@ def find_campaign(name: str, cwd: Path | None = None) -> Path | None:
     return None
 
 
+def _box(value, name: str) -> list[float]:
+    """'0.7,0.02,0.28,0.3' or [0.7, 0.02, 0.28, 0.3] -> list of floats."""
+    try:
+        left, top, w, h = [float(v) for v in (value.split(",") if isinstance(value, str) else value)]
+        if 0 <= left < 1 and 0 <= top < 1 and 0 < w <= 1 and 0 < h <= 1:
+            return [left, top, w, h]
+    except (TypeError, ValueError):
+        pass
+    raise ClipperError(f"{name} needs 4 numbers from 0 to 1: left,top,width,height, "
+                       f"e.g. 0.70,0.02,0.28,0.30 (got {value!r}).")
+
+
 def _fit_lengths(cfg: dict, given: dict) -> dict:
     """Keep min_seconds <= max_seconds. The limit set in `given` (the newest settings) wins."""
     lo, hi = float(cfg["min_seconds"]), float(cfg["max_seconds"])
@@ -104,6 +116,10 @@ def load_config(cwd: Path | None = None, campaign: str | None = None,
         cfg = _fit_lengths(apply_campaign(cfg, data), data)
     if overrides:
         cfg = _fit_lengths(deep_merge(cfg, {k: v for k, v in overrides.items() if v is not None}), overrides)
+    split = cfg.get("split") or {}
+    for name in ("facecam_box", "gameplay_box"):
+        if split.get(name) is not None:
+            split[name] = _box(split[name], name)
     if cfg.get("reframe") not in ("face", "blur", "split"):
         raise ClipperError(f"reframe must be face, blur or split (got {cfg.get('reframe')!r}).")
     return cfg

@@ -20,10 +20,11 @@ if __name__ == "__main__" and Path(sys.prefix).resolve() != setup_env.venv_dir()
         and setup_env.venv_python().exists():
     sys.exit(subprocess.call([str(setup_env.venv_python()), *sys.argv]))
 
+import requests  # noqa: E402
 from clipper import audio, cli, download, render, transcribe  # noqa: E402
 from clipper.config import load_config  # noqa: E402
 from clipper.download import default_out_dir  # noqa: E402
-from clipper.select import parse_llm_json, snap_moments  # noqa: E402
+from clipper.select import parse_llm_json, pick_moments, snap_moments  # noqa: E402
 from clipper.util import ClipperError, media_info, write_json  # noqa: E402
 
 
@@ -171,6 +172,49 @@ class Regressions(unittest.TestCase):
             got = self._get(end, content)
             self.assertEqual((mine.read_bytes(), Path(got["video"]).read_bytes()), (b"mine", content))
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["meta.json", "source-2.mp4", "source.mp4"])
+
+    def test_busy_ai_service_keeps_the_other_parts(self):
+        transcript = {"segments": [{"words": words(20000)}]}  # long enough for several parts
+        cfg = {"min_seconds": 20, "max_seconds": 60}
+
+        def pick(*statuses):
+            replies = iter(statuses)
+
+            def post(*_a, **_k):
+                status = next(replies, statuses[-1])
+                if status == "offline":
+                    raise requests.ConnectionError("offline")
+                body = json.dumps([{"start": 1, "end": 30, "title": "from AI"}])
+                return mock.Mock(status_code=status, text="", json=lambda: {"choices": [{"message": {"content": body}}]})
+            with mock.patch.object(requests, "post", side_effect=post) as p, \
+                    mock.patch.dict("os.environ", {"GROQ_API_KEY": "test"}):
+                return {m["title"] for m in pick_moments(transcript, {}, cfg, 3, "groq")}, p.call_count
+
+        titles, calls = pick(200, 429, "offline", 200)
+        self.assertEqual(titles, {"from AI"})
+        self.assertGreaterEqual(calls, 3)          # carried on after the errors
+        titles, _ = pick(429)                      # nothing worked: no-AI fallback
+        self.assertTrue(titles and "from AI" not in titles)
+        with self.assertRaises(ClipperError):      # wrong key: say so, don't hide it
+            pick(401)
+
+    def test_typing_mistakes_get_a_friendly_error(self):
+        write_json(self.dir / "meta.json", {**meta(), "title": "t"})
+        write_json(self.dir / "transcript.json", {"segments": [{"words": words(40)}]})
+        d = str(self.dir)
+        for args, hint in [(["probe", "v.mp4", "--start", "1h"], "h:mm:ss"),
+                           (["prepare", "v.mp4", "--end", "nan"], "h:mm:ss"),
+                           (["frame", d, "--at", "1:xx"], "h:mm:ss"),
+                           (["transcript", d, "--chunk", "abc"], "number from 1 to 1"),
+                           (["render", d, "--facecam-box", "0.7,0.02,0.28"], "4 numbers"),
+                           (["render", d, "--facecam-box", "1400,20,500,300"], "4 numbers"),
+                           (["render", d, "--gameplay-box", "a,b,c,d"], "4 numbers")]:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(cli.main(args), 2, args)
+            self.assertIn("ERROR: ", err.getvalue())
+            self.assertIn(hint, err.getvalue())
+        self.assertEqual([cli._time(t) for t in ("1:00:00", "2:05", "90", "90s", "0:00")], [3600, 125, 90, 90, 0])
 
     def test_length_limits(self):
         def limits(user="", **over):

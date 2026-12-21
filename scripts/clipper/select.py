@@ -420,6 +420,10 @@ def build_prompt(lines: list[dict], cfg: dict, n: int, hours: bool) -> str:
     return "\n\n".join(parts)
 
 
+class AIUnavailable(ClipperError):
+    """The AI service is busy or unreachable right now (unlike a wrong key or model name)."""
+
+
 def call_llm(prompt: str, cfg: dict, provider: str) -> str:
     import requests
     ai = cfg.get("ai") or {}
@@ -441,12 +445,13 @@ def call_llm(prompt: str, cfg: dict, provider: str) -> str:
     try:
         r = requests.post(f"{base}/chat/completions", headers=headers, json=body, timeout=180)
     except requests.RequestException as e:
-        raise ClipperError(f"Couldn't reach {provider}: {e}")
+        raise AIUnavailable(f"Couldn't reach {provider}: {e}")
     if r.status_code == 404:
         raise ClipperError(f"{provider} says model '{model}' doesn't exist. Set ai.model in clipper.yaml "
                            "to a current model name from the provider's model list.")
     if r.status_code >= 400:
-        raise ClipperError(f"{provider} returned HTTP {r.status_code}: {r.text[:300]}")
+        busy = r.status_code in (408, 413, 429) or r.status_code >= 500
+        raise (AIUnavailable if busy else ClipperError)(f"{provider} returned HTTP {r.status_code}: {r.text[:300]}")
     try:
         return r.json()["choices"][0]["message"]["content"] or ""
     except (ValueError, KeyError, IndexError):
@@ -474,16 +479,16 @@ def llm_pick(transcript: dict, loud: dict, cfg: dict, n: int, provider: str,
     per = n if len(chunks) == 1 else max(2, math.ceil(n * 1.5 / len(chunks)))
     for i, ch in enumerate(chunks):
         log(f"Asking {provider} for moments (part {i + 1}/{len(chunks)})...")
-        reply = caller(build_prompt(ch, cfg, per, hours))
+        prompt = build_prompt(ch, cfg, per, hours)
         try:
-            found += parse_llm_json(reply)
-        except ValueError as e:
-            log(f"Couldn't read the AI reply ({e}); retrying once with a stricter request.")
-            reply = caller(build_prompt(ch, cfg, per, hours) + "\n\nIMPORTANT: output must be a valid JSON array only.")
             try:
-                found += parse_llm_json(reply)
-            except ValueError as e2:
-                log(f"Still unreadable ({e2}); skipping this part.")
+                found += parse_llm_json(caller(prompt))
+            except ValueError as e:
+                log(f"Couldn't read the AI reply ({e}); retrying once with a stricter request.")
+                found += parse_llm_json(caller(prompt + "\n\nIMPORTANT: output must be a valid JSON array only."))
+        except (ValueError, AIUnavailable) as e:
+            log(f"WARNING: no picks from part {i + 1}/{len(chunks)} "
+                f"({fmt_time(ch[0]['start'])}-{fmt_time(ch[-1]['end'])}), skipping it: {e}")
     if not found:
         raise ValueError("the AI returned no usable moments")
     return found
