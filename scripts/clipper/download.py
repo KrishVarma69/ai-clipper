@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
+import os
+import shutil
 from pathlib import Path
 
 from .util import ClipperError, is_url, log, media_info, read_json, slugify, write_json
@@ -13,6 +16,7 @@ YTDLP_HELP = (
     "(Mac: brew install deno, Windows: winget install DenoLand.Deno, Linux: curl -fsSL https://deno.land/install.sh | sh).\n"
     "Also check the link opens in a browser, isn't private/members-only, and isn't a live stream that's still running."
 )
+NO_AUDIO = "This video has no audio track, so there's nothing to transcribe."
 
 
 def _ydl_base_opts() -> dict:
@@ -64,20 +68,36 @@ def get_video(source: str, folder: Path, cfg: dict, start: float | None, end: fl
         log(f"Video already prepared: {meta['video']} (cached)")
         return meta
 
+    old = None  # our own earlier download in this folder, if any
     if is_url(source):
+        if is_url(meta.get("source") or "") and meta.get("video"):
+            old = Path(meta["video"])
         info = probe(source)
         if info.get("is_live"):
             raise ClipperError("That stream is still live. Wait until it ends and the VOD is available.")
-        out = folder / "source.mp4"
-        for old in folder.glob("source.*"):
-            old.unlink()
-        _download(source, folder, cfg, start, end)
-        if not out.exists():
-            cands = sorted(folder.glob("source.*"))
-            if not cands:
-                raise ClipperError(YTDLP_HELP)
-            out = cands[0]
-        mi = media_info(out)
+        # Download beside the old copy, and replace it only once the new file is complete and usable.
+        tmp = folder / "download-tmp"
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir()
+        try:
+            _download(source, tmp, cfg, start, end)
+            new = tmp / "source.mp4"
+            if not new.exists():
+                cands = sorted(tmp.glob("source.*"))
+                if not cands:
+                    raise ClipperError(YTDLP_HELP)
+                new = cands[0]
+            mi = media_info(new)
+            if not mi["has_audio"]:
+                raise ClipperError(NO_AUDIO)
+            # Never overwrite a source.mp4 that isn't ours: use source-2.mp4 and so on.
+            names = itertools.chain(["source"], (f"source-{i}" for i in itertools.count(2)))
+            out = next(p for p in (folder / (n + new.suffix) for n in names)
+                       if not p.exists() or p.resolve() == old)
+            meta_path.unlink(missing_ok=True)  # it describes the old file
+            os.replace(new, out)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
         window = [0.0, mi["duration"]]
         offset = float(start or 0) if (start is not None or end is not None) else 0.0
         meta = {"request": want, "source": source, "video": str(out.resolve()), "title": info["title"],
@@ -100,8 +120,10 @@ def get_video(source: str, folder: Path, cfg: dict, start: float | None, end: fl
                 "width": mi.get("width"), "height": mi.get("height"), "has_audio": mi["has_audio"]}
         log(f"Using local file: {p}")
     if not meta["has_audio"]:
-        raise ClipperError("This video has no audio track, so there's nothing to transcribe.")
+        raise ClipperError(NO_AUDIO)
     write_json(meta_path, meta)
+    if old and old != Path(meta["video"]) and old.parent == folder.resolve():
+        old.unlink(missing_ok=True)
     return meta
 
 

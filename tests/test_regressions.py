@@ -3,6 +3,8 @@
 
     python3 tests/test_regressions.py     (after `clipper_cli.py setup`; it switches to that environment)
 """
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -18,7 +20,7 @@ if __name__ == "__main__" and Path(sys.prefix).resolve() != setup_env.venv_dir()
         and setup_env.venv_python().exists():
     sys.exit(subprocess.call([str(setup_env.venv_python()), *sys.argv]))
 
-from clipper import audio, cli, render, transcribe  # noqa: E402
+from clipper import audio, cli, download, render, transcribe  # noqa: E402
 from clipper.config import load_config  # noqa: E402
 from clipper.download import default_out_dir  # noqa: E402
 from clipper.select import parse_llm_json, snap_moments  # noqa: E402
@@ -124,6 +126,51 @@ class Regressions(unittest.TestCase):
         for text in (good, good[:-1] + ",]", f"Here you go:\n```json\n{good}\n```"):
             self.assertEqual(parse_llm_json(text)[0]["captions"], [caption])
         self.assertEqual(parse_llm_json("[{“start”: 5, “end”: 30, “title”: “B”}]")[0]["title"], "B")
+
+    def test_one_bad_link_does_not_stop_the_list(self):
+        good = self.dir / "good.mp4"
+        good.write_bytes(b"x")
+        links = self.dir / "links.txt"
+        links.write_text(f"{self.dir / 'missing.mp4'}\n{good}\n", encoding="utf-8")
+        info = {"duration": 60.0, "has_video": True, "has_audio": True}
+        for command in (["probe", str(links)], ["prepare", str(links), "--out", str(self.dir / "out")]):
+            out = io.StringIO()
+            with mock.patch.object(download, "media_info", return_value=info), \
+                    mock.patch.object(cli, "prepare_one", lambda src, a, cfg, folder: folder), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(cli.main(command), 0)
+            self.assertIn("FAILED: ", out.getvalue())
+            self.assertIn("good-", out.getvalue())
+
+    def _get(self, end, content=b"", error=None, has_audio=True, ext="mp4"):
+        """get_video() for a link, with the download itself faked."""
+        def fake_download(_url, folder, *_a):
+            (folder / f"source.{ext}").write_bytes(content)
+            if error:
+                raise ClipperError(error)
+        with mock.patch.object(download, "probe", return_value={"title": "T", "is_live": False}), \
+                mock.patch.object(download, "_download", fake_download), \
+                mock.patch.object(download, "media_info", return_value={"duration": 9.0, "has_audio": has_audio}):
+            return download.get_video("https://example.com/v", self.dir, {}, None, end)
+
+    def test_failed_download_keeps_the_old_video(self):
+        old = self._get(None, b"old")
+        for bad in ({"error": "connection lost"}, {"has_audio": False}):
+            with self.assertRaises(ClipperError):
+                self._get(30.0, b"half", **bad)
+            self.assertEqual(Path(old["video"]).read_bytes(), b"old")
+            self.assertEqual(self._get(None, error="must not download"), old)  # still cached
+        new = self._get(30.0, b"new", ext="webm")
+        self.assertEqual(Path(new["video"]).read_bytes(), b"new")
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["meta.json", "source.webm"])
+
+    def test_download_leaves_the_users_own_files(self):
+        mine = self.dir / "source.mp4"
+        mine.write_bytes(b"mine")
+        for end, content in ((None, b"one"), (30.0, b"two")):
+            got = self._get(end, content)
+            self.assertEqual((mine.read_bytes(), Path(got["video"]).read_bytes()), (b"mine", content))
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["meta.json", "source-2.mp4", "source.mp4"])
 
     def test_length_limits(self):
         def limits(user="", **over):

@@ -76,7 +76,8 @@ explaining each step in plain language, then come back here.
    `> "<folder>/prepare.out" 2>&1 &`) so it can't hit the command timeout:
    `CLI prepare "<source>" --out "<folder from probe>" [--start ..] [--end ..] [--model ..] [--campaign ..] [--performance ..]`
    For a batch `.txt`, run `CLI prepare "links.txt"` without `--out`; it prints one
-   `OUTPUT_FOLDER:` line per video and `BATCH_READY: [...]` at the end.
+   `OUTPUT_FOLDER:` line per video and `BATCH_READY: [...]` at the end. A link that doesn't
+   work prints `FAILED: <link>` and the rest continue; tell the user which ones failed.
 3. While it runs, check progress with `CLI status "<folder>"` about once a minute and tell
    the user the stage and percentage (download -> transcribe -> done). Don't spam.
 4. It's finished when the output shows `READY: <folder>`. If it shows `ERROR:`, explain the

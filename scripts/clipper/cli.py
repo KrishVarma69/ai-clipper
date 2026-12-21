@@ -91,8 +91,17 @@ def cmd_check(a) -> int:
 def cmd_probe(a) -> int:
     from .download import default_out_dir, probe
     cfg = _cfg(a)
-    for src in _sources(a.source):
-        info = probe(src)
+    srcs = _sources(a.source)
+    ok = 0
+    for src in srcs:
+        try:
+            info = probe(src)
+        except ClipperError as e:
+            if len(srcs) == 1:
+                raise
+            print(f"FAILED: {src}\n{e}", flush=True)
+            continue
+        ok += 1
         dur = info["duration"]
         s, e = parse_time(a.start), parse_time(a.end)
         if s is not None or e is not None:
@@ -101,7 +110,7 @@ def cmd_probe(a) -> int:
                           "duration_text": fmt_time(info["duration"]),
                           "folder": str(default_out_dir(info, Path.cwd())),
                           "estimate": _estimate_text(dur, cfg)}, ensure_ascii=False))
-    return 0
+    return 0 if ok else 1
 
 
 def prepare_one(src: str, a, cfg: dict, out: Path | None) -> Path:
@@ -144,10 +153,10 @@ def cmd_prepare(a) -> int:
     folders = []
     for src in srcs:
         out = Path(a.out).expanduser() if a.out else None
-        if out and len(srcs) > 1:
-            from .download import default_out_dir, probe
-            out = out / default_out_dir(probe(src), Path.cwd()).name
         try:
+            if out and len(srcs) > 1:
+                from .download import default_out_dir, probe
+                out = out / default_out_dir(probe(src), Path.cwd()).name
             folders.append(prepare_one(src, a, cfg, out))
         except ClipperError as e:
             if len(srcs) == 1:
