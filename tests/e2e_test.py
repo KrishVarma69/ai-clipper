@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end test for AI Clipper. Not part of the plugin runtime.
 
-    python3 tests/e2e_test.py [--keep] [--lite] [--workdir "/tmp/clipper test"]
+    python3 tests/e2e_test.py [--lite] [--workdir "/tmp/clipper test"]
 
 Creates a 3-minute synthetic video (test pattern + tone with a loud section), a fake
 transcript.json with word timestamps, then runs prepare -> transcript -> render for all
@@ -168,7 +168,6 @@ def frame(video: Path, t: float, out: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--keep", action="store_true")
     ap.add_argument("--workdir")
     ap.add_argument("--lite", action="store_true", help="run everything with performance: lite")
     a = ap.parse_args()
@@ -339,8 +338,6 @@ def main() -> int:
     print(f"RESULT: {'ALL PASSED' if not failures else str(len(failures)) + ' FAILED'}")
     for f in failures:
         print("  - " + f)
-    if not a.keep and not failures:
-        pass  # keep artifacts for inspection by default when run by hand
     return 1 if failures else 0
 
 

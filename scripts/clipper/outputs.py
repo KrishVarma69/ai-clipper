@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 import html
 import json
+import math
 import random
 from pathlib import Path
 
@@ -42,6 +43,8 @@ def schedule_times(n: int, cfg: dict) -> list[str]:
     per_day = max(1, int(sc.get("posts_per_day", 3)))
     first = int(sc.get("first_post_hour", 10))
     gap = float(sc.get("hours_between_posts", 4))
+    if gap > 0:  # only as many as fit before midnight; the rest move to the next day
+        per_day = min(per_day, max(1, math.ceil((24 - first) / gap)))
     day0 = dt.date.today() + dt.timedelta(days=1)
     out = []
     for i in range(n):

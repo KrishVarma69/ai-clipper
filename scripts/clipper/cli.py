@@ -81,6 +81,9 @@ def _estimate_text(duration: float, cfg: dict) -> str:
     if duration > 3600 and est["model"] not in ("tiny", "base") and est["device"] == "cpu":
         msg += (" Tip: for videos over 1 hour use --model base, or a time range like "
                 "--start 1:00:00 --end 2:30:00, to go much faster.")
+    elif duration > 3 * 3600:
+        msg += (" Tip: videos over 3 hours need a lot of memory. If the computer slows down, do a part at a time "
+                "with a time range like --start 1:00:00 --end 2:30:00.")
     return msg
 
 

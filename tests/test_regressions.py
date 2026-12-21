@@ -9,7 +9,9 @@ import json
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 import unittest
+import wave
 from pathlib import Path
 from unittest import mock
 
@@ -20,10 +22,12 @@ if __name__ == "__main__" and Path(sys.prefix).resolve() != setup_env.venv_dir()
         and setup_env.venv_python().exists():
     sys.exit(subprocess.call([str(setup_env.venv_python()), *sys.argv]))
 
+import numpy as np  # noqa: E402
 import requests  # noqa: E402
 from clipper import audio, cli, download, render, transcribe  # noqa: E402
 from clipper.config import load_config  # noqa: E402
 from clipper.download import default_out_dir  # noqa: E402
+from clipper.outputs import schedule_times  # noqa: E402
 from clipper.select import parse_llm_json, pick_moments, snap_moments  # noqa: E402
 from clipper.util import ClipperError, media_info, write_json  # noqa: E402
 
@@ -215,6 +219,40 @@ class Regressions(unittest.TestCase):
             self.assertIn("ERROR: ", err.getvalue())
             self.assertIn(hint, err.getvalue())
         self.assertEqual([cli._time(t) for t in ("1:00:00", "2:05", "90", "90s", "0:00")], [3600, 125, 90, 90, 0])
+
+    def test_long_audio_does_not_fill_the_memory(self):
+        seconds = 600
+        wav = self.dir / "a.wav"
+        tone = (np.sin(np.arange(audio.SR) * 0.17) * 16000).astype(np.int16)
+        with wave.open(str(wav), "wb") as w:
+            w.setparams((1, 2, audio.SR, 0, "NONE", ""))
+            for i in range(seconds):
+                w.writeframes((tone if i == 300 else tone // 50).tobytes())
+            w.writeframes(tone[:100].tobytes())  # a last, partly filled second
+        size = seconds * audio.SR * 4            # the whole file as float samples
+
+        def peak(fn):
+            tracemalloc.start()
+            try:
+                return fn(), tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+
+        loud, used = peak(lambda: audio.compute_loudness(wav, self.dir, meta(window=(10.0, 610.0))))
+        self.assertLess(used, size * 0.1)
+        self.assertEqual(len(loud["db"]), seconds + 1)
+        self.assertIn(310.0, loud["peaks"])
+        samples, used = peak(lambda: audio.read_wav(wav))
+        self.assertLess(used, size * 1.2)
+        self.assertEqual(len(samples), seconds * audio.SR + 100)
+        np.testing.assert_array_equal(samples[300 * audio.SR:301 * audio.SR], tone.astype(np.float32) / 32768)
+
+    def test_post_times_stay_in_the_day_and_never_clash(self):
+        times = schedule_times(20, {"schedule": {"posts_per_day": 8, "first_post_hour": 10, "hours_between_posts": 4}})
+        self.assertEqual(times, sorted(set(times)))
+        self.assertEqual({t[-5:] for t in times}, {"10:00", "14:00", "18:00", "22:00"})
+        usual = schedule_times(4, {"schedule": {}})
+        self.assertEqual([t[-5:] for t in usual], ["10:00", "14:00", "18:00", "10:00"])
 
     def test_length_limits(self):
         def limits(user="", **over):

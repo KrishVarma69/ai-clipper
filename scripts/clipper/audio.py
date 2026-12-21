@@ -28,10 +28,21 @@ def extract_wav(meta: dict, folder: Path, force: bool = False) -> Path:
 
 
 def read_wav(path: Path) -> np.ndarray:
+    """The whole file as float samples (about 230 MB per hour), filled in without extra copies."""
     with wave.open(str(path), "rb") as w:
-        n = w.getnframes()
-        raw = w.readframes(n)
-    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        out = np.zeros(w.getnframes(), dtype=np.float32)
+    i = 0
+    for block in _seconds(path):
+        out[i:i + len(block)] = block
+        i += len(block)
+    return out[:i]
+
+
+def _seconds(path: Path):
+    """Yield the audio one second at a time, so long videos don't fill the memory."""
+    with wave.open(str(path), "rb") as w:
+        while raw := w.readframes(SR):
+            yield np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
 def compute_loudness(wav: Path, folder: Path, meta: dict, peak_db: float = 6.0,
@@ -42,12 +53,9 @@ def compute_loudness(wav: Path, folder: Path, meta: dict, peak_db: float = 6.0,
     cached = read_json(out)
     if cached and not force and cached.get("media") == media_key(meta):
         return cached
-    x = read_wav(wav)
-    secs = int(np.ceil(len(x) / SR)) if len(x) else 0
     db = []
-    for i in range(secs):
-        seg = x[i * SR:(i + 1) * SR]
-        rms = float(np.sqrt(np.mean(seg ** 2))) if len(seg) else 0.0
+    for seg in _seconds(wav):
+        rms = float(np.sqrt(np.mean(seg ** 2)))
         db.append(round(20 * np.log10(max(rms, 1e-5)), 1))
     arr = np.array(db) if db else np.array([-100.0])
     voiced = arr[arr > -50]
@@ -67,9 +75,3 @@ def compute_loudness(wav: Path, folder: Path, meta: dict, peak_db: float = 6.0,
 def loud_seconds(loud: dict, start: float, end: float) -> int:
     """How many peak seconds fall inside [start, end] (video time)."""
     return sum(1 for p in loud.get("peaks", []) if start <= p < end)
-
-
-def db_at(loud: dict, t: float) -> float:
-    i = int(t - loud.get("offset", 0))
-    db = loud.get("db", [])
-    return db[i] if 0 <= i < len(db) else -100.0
