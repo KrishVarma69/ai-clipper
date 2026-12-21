@@ -50,6 +50,20 @@ def find_campaign(name: str, cwd: Path | None = None) -> Path | None:
     return None
 
 
+def _fit_lengths(cfg: dict, given: dict) -> dict:
+    """Keep min_seconds <= max_seconds. The limit set in `given` (the newest settings) wins."""
+    lo, hi = float(cfg["min_seconds"]), float(cfg["max_seconds"])
+    if lo > hi:
+        has_lo, has_hi = (given.get(k) not in (None, "") for k in ("min_seconds", "max_seconds"))
+        if has_lo and has_hi:
+            cfg["min_seconds"], cfg["max_seconds"] = hi, lo  # typed the wrong way round
+        elif has_lo:
+            cfg["max_seconds"] = lo * 1.5
+        else:
+            cfg["min_seconds"] = hi / 2
+    return cfg
+
+
 def apply_campaign(cfg: dict, campaign: dict) -> dict:
     top = {k: v for k, v in campaign.items() if k in CAMPAIGN_TOP_LEVEL and v not in (None, "")}
     camp = {k: v for k, v in campaign.items() if k in CAMPAIGN_FIELDS}
@@ -77,7 +91,7 @@ def load_config(cwd: Path | None = None, campaign: str | None = None,
     profile = resolve_profile(requested)
     if profile["name"] == "lite":
         cfg = deep_merge(cfg, LITE_PRESET)
-    cfg = deep_merge(cfg, user_cfg)
+    cfg = _fit_lengths(deep_merge(cfg, user_cfg), user_cfg)
     cfg["_profile"] = profile
     cfg = apply_campaign(cfg, {})
     if campaign:
@@ -87,11 +101,9 @@ def load_config(cwd: Path | None = None, campaign: str | None = None,
                                f"(create it with /ai-clipper:campaign {campaign}).")
         data = _load_yaml(path)
         data.setdefault("name", campaign)
-        cfg = apply_campaign(cfg, data)
+        cfg = _fit_lengths(apply_campaign(cfg, data), data)
     if overrides:
-        cfg = deep_merge(cfg, {k: v for k, v in overrides.items() if v is not None})
+        cfg = _fit_lengths(deep_merge(cfg, {k: v for k, v in overrides.items() if v is not None}), overrides)
     if cfg.get("reframe") not in ("face", "blur", "split"):
         raise ClipperError(f"reframe must be face, blur or split (got {cfg.get('reframe')!r}).")
-    if float(cfg["min_seconds"]) > float(cfg["max_seconds"]):
-        cfg["min_seconds"], cfg["max_seconds"] = cfg["max_seconds"], cfg["min_seconds"]
     return cfg

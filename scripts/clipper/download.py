@@ -1,6 +1,7 @@
 """Get the source video: yt-dlp for URLs, or use a local file in place."""
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from .util import ClipperError, is_url, log, media_info, read_json, slugify, write_json
@@ -47,7 +48,9 @@ def probe(source: str) -> dict:
 
 
 def default_out_dir(info: dict, cwd: Path) -> Path:
-    return cwd / "clips-output" / slugify(info["title"])
+    """<title>-<short code>: the code keeps videos with the same (or a non-Latin) title apart."""
+    code = hashlib.sha1(str(info.get("id") or info["source"]).encode("utf-8")).hexdigest()[:8]
+    return cwd / "clips-output" / f"{slugify(info['title'])}-{code}"
 
 
 def get_video(source: str, folder: Path, cfg: dict, start: float | None, end: float | None,

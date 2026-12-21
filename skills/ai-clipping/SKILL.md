@@ -35,7 +35,7 @@ CLI = python3 "${CLAUDE_PLUGIN_ROOT}/scripts/clipper_cli.py"
 - Always keep the quotes around the script path and around every folder/file path:
   paths can contain spaces.
 - Run every command from the user's current working directory. Outputs go to
-  `./clips-output/<video-title>/`. Never write anything inside `${CLAUDE_PLUGIN_ROOT}`.
+  `./clips-output/<video-title>-<code>/`. Never write anything inside `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Inputs
 
@@ -131,7 +131,7 @@ good moments; then pick fewer and say why.
 `CLI render "<folder>" --moments "<folder>/moments.json" [--reframe face|blur|split] [--campaign ..] [--facecam-box l,t,w,h] [--performance ..]`
 
 Rendering takes roughly 10-40 s per clip; for more than ~6 clips run it in the background
-too. It prints `WARNING:` lines when it had to adjust a moment (too long, overlapping,
+too. It prints `WARNING:` lines when it had to adjust or drop a moment (too long, overlapping,
 banned word). If a moment was dropped and the user wanted N clips, pick a replacement,
 update moments.json and render again (finished clips are cached).
 

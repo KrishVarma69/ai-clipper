@@ -162,5 +162,10 @@ def write_json(path: Path, data) -> None:
     Path(path).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def media_key(meta: dict) -> dict:
+    """What cached audio, loudness and transcripts were made from. Reuse them only if it matches."""
+    return {k: meta.get(k) for k in ("request", "video", "window")}
+
+
 def eprint(*a) -> None:
     print(*a, file=sys.stderr, flush=True)

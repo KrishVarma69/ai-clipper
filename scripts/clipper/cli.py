@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .util import ClipperError, fmt_time, is_url, log, parse_time, read_json, write_json
+from .util import ClipperError, fmt_time, is_url, log, media_key, parse_time, read_json, write_json
 
 
 # ------------------------------------------------------------------ helpers
@@ -128,10 +128,9 @@ def prepare_one(src: str, a, cfg: dict, out: Path | None) -> Path:
         meta["campaign"] = a.campaign
         write_json(out / "meta.json", meta)
     wav = extract_wav(meta, out, force=a.force)
-    offset = meta["window"][0]
     log.progress("loudness", 0)
-    loud = compute_loudness(wav, out, offset, force=a.force)
-    trans = transcribe(wav, out, cfg, offset, meta["window"][1] - meta["window"][0], force=a.force)
+    loud = compute_loudness(wav, out, meta, force=a.force)
+    trans = transcribe(wav, out, cfg, meta, force=a.force)
     n_words = sum(len(s.get("words", [])) for s in trans["segments"])
     log.progress("done", 100, f"prepared in {int(time.time() - t0)}s")
     log(f"Prepared: {n_words} words, {len(loud['peaks'])} loud seconds. Folder: {out}")
@@ -146,9 +145,8 @@ def cmd_prepare(a) -> int:
     for src in srcs:
         out = Path(a.out).expanduser() if a.out else None
         if out and len(srcs) > 1:
-            from .download import probe
-            from .util import slugify
-            out = out / slugify(probe(src)["title"])
+            from .download import default_out_dir, probe
+            out = out / default_out_dir(probe(src), Path.cwd()).name
         try:
             folders.append(prepare_one(src, a, cfg, out))
         except ClipperError as e:
@@ -171,15 +169,23 @@ def cmd_status(a) -> int:
     return 0
 
 
+def _transcript(f: Path) -> dict:
+    trans = read_json(f / "transcript.json")
+    if not trans:
+        raise ClipperError("No transcript yet. Run prepare first (it may still be running).")
+    # Transcripts made by older versions have no "media"; accept those as they are.
+    if trans.get("media") and trans["media"] != media_key(read_json(f / "meta.json", {})):
+        raise ClipperError("The transcript in this folder is from another video or time range. Run prepare again.")
+    return trans
+
+
 def cmd_transcript(a) -> int:
     from .select import SELECTION_RULES, chunk_lines, format_line, transcript_lines
     f = _folder(a.folder)
     cfg = _cfg(a, f)
-    trans = read_json(f / "transcript.json")
+    trans = _transcript(f)
     loud = read_json(f / "loudness.json", {"peaks": []})
     meta = read_json(f / "meta.json", {})
-    if not trans:
-        raise ClipperError("No transcript yet. Run prepare first (it may still be running).")
     lines = transcript_lines(trans, loud)
     if not lines:
         raise ClipperError("The transcript is empty (no speech detected).")
@@ -223,9 +229,7 @@ def _finish_render(f: Path, moments: list[dict], cfg: dict, a, extra_warn: list[
     from .select import snap_moments
     from .transcribe import all_words
     meta = read_json(f / "meta.json")
-    trans = read_json(f / "transcript.json")
-    if not trans:
-        raise ClipperError("No transcript.json in the folder. Run prepare first.")
+    trans = _transcript(f)
     words = all_words(trans)
     n = getattr(a, "clips", None)
     clean, warns = snap_moments(moments, words, cfg, meta["window"], n=n)
@@ -284,7 +288,7 @@ def cmd_select(a) -> int:
     cfg = _cfg(a, f)
     n = a.clips or int(cfg.get("clips_per_video", 5))
     mode = a.ai or (cfg.get("ai") or {}).get("provider") or "heuristic"
-    trans = read_json(f / "transcript.json")
+    trans = _transcript(f)
     loud = read_json(f / "loudness.json", {"peaks": []})
     moments = pick_moments(trans, loud, cfg, n, mode)
     out = f / "moments.json"
@@ -385,7 +389,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("prepare", help="download, extract audio, transcribe, loudness")
     p.add_argument("source", help="URL, local video file, or a .txt file with one link per line")
-    p.add_argument("--out", help="output folder (default ./clips-output/<title>)")
+    p.add_argument("--out", help="output folder (default ./clips-output/<title>-<code>)")
     p.add_argument("--start", help="only this part: start time (e.g. 1:00:00)")
     p.add_argument("--end", help="only this part: end time (e.g. 2:30:00)")
     common(p)

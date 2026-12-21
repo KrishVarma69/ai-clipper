@@ -13,7 +13,7 @@ import time
 import types
 from pathlib import Path
 
-from .util import ClipperError, log, read_json, write_json
+from .util import ClipperError, log, media_key, read_json, write_json
 
 # Rough real-time factors (processing seconds per audio second) used for estimates.
 # Measured on an Apple M2 (8 GB), "small", 2020 s gaming video:
@@ -185,17 +185,20 @@ def _transcribe_fw(samples, model_name: str, device: str, compute: str, lang, of
     return segments_out, info.language
 
 
-def transcribe(wav: Path, folder: Path, cfg: dict, offset: float, duration: float,
-               force: bool = False) -> dict:
+def transcribe(wav: Path, folder: Path, cfg: dict, meta: dict, force: bool = False) -> dict:
     out = folder / "transcript.json"
     model_name = cfg.get("whisper_model") or "small"
+    lang = cfg.get("language") or None
+    offset = meta["window"][0]
+    duration = meta["window"][1] - offset
+    key = {"media": media_key(meta), "model": model_name, "requested_language": lang}
     cached = read_json(out)
-    if cached and not force and cached.get("offset") == offset and cached.get("segments") is not None:
+    if (cached and not force and cached.get("segments") is not None
+            and all(k in cached and cached[k] == v for k, v in key.items())):
         log(f"Transcript already exists (cached, model {cached.get('model')})")
         return cached
 
     device, compute = pick_device(cfg)
-    lang = cfg.get("language") or None
     # Pass decoded samples (not the path): avoids PyAV, whose newer releases broke
     # faster-whisper's file decoding.
     from .audio import read_wav
@@ -223,7 +226,7 @@ def transcribe(wav: Path, folder: Path, cfg: dict, offset: float, duration: floa
                                "--model base (or tiny), or set whisper_model: base in clipper.yaml.")
         raise
     log.progress("transcribe", 100, f"done in {int(time.time() - t0)}s")
-    data = {"model": model_name, "backend": device, "language": language, "offset": offset,
+    data = {**key, "backend": device, "language": language, "offset": offset,
             "duration": duration, "segments": segments_out}
     write_json(out, data)
     log(f"Transcript: {len(segments_out)} segments, language '{language}' "

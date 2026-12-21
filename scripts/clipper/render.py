@@ -1,6 +1,9 @@
 """Reframe to 1080x1920 and encode each clip in one ffmpeg pass."""
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import platform
 import random
 import statistics
@@ -8,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from .captions import write_ass
-from .util import ClipperError, _bin, log, need_ffmpeg, run_ffmpeg, slugify
+from .util import ClipperError, _bin, log, media_key, need_ffmpeg, read_json, run_ffmpeg, slugify, write_json
 
 OUT_W, OUT_H = 1080, 1920
 
@@ -252,7 +255,15 @@ def render_clips(meta: dict, moments: list[dict], words: list[dict], folder: Pat
         if cap_cfg.get("enabled", True):
             ass_name = f"{name}.ass"
             write_ass(work / ass_name, words, m["start"], m["end"], cap_cfg, font_size=size, position_y=pos_y)
-        if out.exists() and not force and out.stat().st_size > 1000:
+        fg = build_filter(mode, src_w, src_h, cfg, zoom, crop_expr, ass_name, fps)
+        # Everything that decides how the clip looks: a finished clip is reused only if it's the same.
+        made_from = [media_key(meta), m["start"], m["end"], fg, vcfg,
+                     (work / ass_name).read_text(encoding="utf-8-sig") if ass_name else ""]
+        key = hashlib.sha1(json.dumps(made_from, sort_keys=True).encode("utf-8")).hexdigest()
+        stamp = work / f"{name}.json"
+        done = read_json(stamp) or {}
+        if (not force and out.exists() and done.get("key") == key
+                and done.get("size") == out.stat().st_size):
             log(f"[{i}/{len(moments)}] {out.name} exists (cached)")
         else:
             log(f"[{i}/{len(moments)}] Rendering {out.name} ({dur:.0f}s, {mode}{', ' + note if note else ''})")
@@ -260,7 +271,7 @@ def render_clips(meta: dict, moments: list[dict], words: list[dict], folder: Pat
                 encoder = pick_encoder(vcfg)
                 if encoder != "libx264":
                     log(f"Encoding with the hardware encoder {encoder}")
-            fg = build_filter(mode, src_w, src_h, cfg, zoom, crop_expr, ass_name, fps)
+            part = work / f"{name}.part.mp4"  # moved into clips/ only once it's complete
 
             def encode(enc: str) -> None:
                 # Run with the work folder as cwd and the .ass name relative: avoids the
@@ -269,7 +280,7 @@ def render_clips(meta: dict, moments: list[dict], words: list[dict], folder: Pat
                             "-filter_complex", fg, "-map", "[v]", "-map", "0:a:0?",
                             *encoder_args(enc, vcfg), "-r", str(fps),
                             "-c:a", "aac", "-b:a", str(vcfg.get("audio_bitrate", "160k")), "-ar", "48000",
-                            "-movflags", "+faststart", str(out.resolve())],
+                            "-movflags", "+faststart", str(part.resolve())],
                            cwd=work, what=f"Rendering clip {i}")
 
             try:
@@ -280,6 +291,8 @@ def render_clips(meta: dict, moments: list[dict], words: list[dict], folder: Pat
                 log(f"{encoder} failed ({str(e).splitlines()[-1][:160]}); using libx264 (CPU) from now on.")
                 encoder = "libx264"
                 encode(encoder)
+            os.replace(part, out)
+            write_json(stamp, {"key": key, "size": out.stat().st_size})
             log.progress("render", 100.0 * i / len(moments), out.name)
         results.append({**m, "file": f"clips/{out.name}", "reframe": mode, "reframe_note": note,
                         "zoom": round(zoom, 3), "caption_size": round(size), "caption_y": round(pos_y, 3)})

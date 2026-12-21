@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .util import log, read_json, run_ffmpeg, write_json
+from .util import log, media_key, read_json, run_ffmpeg, write_json
 
 SR = 16000
 
@@ -15,7 +15,7 @@ def extract_wav(meta: dict, folder: Path, force: bool = False) -> Path:
     """audio.wav covers meta['window']; its t=0 is window[0] in the video."""
     out = folder / "audio.wav"
     stamp = folder / "audio.json"
-    want = {"video": meta["video"], "window": meta["window"]}
+    want = media_key(meta)
     if out.exists() and not force and read_json(stamp) == want:
         log("Audio already extracted (cached)")
         return out
@@ -34,12 +34,13 @@ def read_wav(path: Path) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def compute_loudness(wav: Path, folder: Path, offset: float, peak_db: float = 6.0,
+def compute_loudness(wav: Path, folder: Path, meta: dict, peak_db: float = 6.0,
                      force: bool = False) -> dict:
     """Per-second RMS in dB. Times in the result are video times (offset added)."""
     out = folder / "loudness.json"
+    offset = meta["window"][0]
     cached = read_json(out)
-    if cached and not force and cached.get("offset") == offset:
+    if cached and not force and cached.get("media") == media_key(meta):
         return cached
     x = read_wav(wav)
     secs = int(np.ceil(len(x) / SR)) if len(x) else 0
@@ -56,7 +57,7 @@ def compute_loudness(wav: Path, folder: Path, offset: float, peak_db: float = 6.
     top = float(np.percentile(arr, 95)) if len(arr) > 20 else threshold
     thr = min(threshold, max(top, mean + 3.0))
     peaks = [round(offset + i, 1) for i, v in enumerate(db) if v >= thr]
-    data = {"offset": offset, "db": db, "mean_db": round(mean, 1), "peak_threshold_db": round(thr, 1),
+    data = {"media": media_key(meta), "offset": offset, "db": db, "mean_db": round(mean, 1), "peak_threshold_db": round(thr, 1),
             "peaks": peaks}
     write_json(out, data)
     log(f"Loudness: average {mean:.1f} dB, {len(peaks)} loud seconds marked")

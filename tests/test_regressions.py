@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Fast checks for bugs that once gave the wrong clip. No Whisper or internet needed.
+
+    python3 tests/test_regressions.py     (after `clipper_cli.py setup`; it switches to that environment)
+"""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import setup_env  # noqa: E402
+
+if __name__ == "__main__" and Path(sys.prefix).resolve() != setup_env.venv_dir().resolve() \
+        and setup_env.venv_python().exists():
+    sys.exit(subprocess.call([str(setup_env.venv_python()), *sys.argv]))
+
+from clipper import audio, cli, render, transcribe  # noqa: E402
+from clipper.config import load_config  # noqa: E402
+from clipper.download import default_out_dir  # noqa: E402
+from clipper.select import parse_llm_json, snap_moments  # noqa: E402
+from clipper.util import ClipperError, media_info, write_json  # noqa: E402
+
+
+def words(n):
+    return [{"start": i * 0.5, "end": i * 0.5 + 0.4, "word": f"w{i}" + ("." if i % 6 == 5 else "")} for i in range(n)]
+
+
+def meta(source="a", start=None, end=None, video="/x/source.mp4", window=(0.0, 20.0)):
+    return {"request": {"source": source, "start": start, "end": end}, "video": video, "window": list(window)}
+
+
+def ffmpeg(*args):
+    subprocess.run([setup_env.ffmpeg_bin("ffmpeg"), "-loglevel", "error", "-y", *args], check=True)
+
+
+class Regressions(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+    def test_transcript_reused_only_for_same_request(self):
+        calls = []
+
+        def fake(*_a, **_k):
+            calls.append(1)
+            return [{"start": 0, "end": 1, "text": "", "words": words(2)}], "en"
+
+        base = {"whisper_model": "small", "whisper_device": "cpu"}
+        with mock.patch.object(transcribe, "_transcribe_fw", fake), mock.patch.object(audio, "read_wav"):
+            for m, cfg, expected in [
+                (meta(), base, 1), (meta(), base, 1),
+                (meta(end=900.0), base, 2),
+                (meta(source="b", end=900.0), base, 3),
+                (meta(source="b", end=900.0), {**base, "whisper_model": "tiny"}, 4),
+                (meta(source="b", end=900.0), {**base, "whisper_model": "tiny", "language": "es"}, 5),
+                (meta(source="b", end=900.0), {**base, "whisper_model": "tiny", "language": "es"}, 5),
+            ]:
+                transcribe.transcribe(self.dir / "a.wav", self.dir, cfg, m)
+                self.assertEqual(len(calls), expected)
+
+    def test_audio_and_loudness_follow_the_video_range(self):
+        src = self.dir / "source.mp4"
+        results = []
+        for start, volume in ((0.0, "1"), (60.0, "0.01")):  # same file name and length, other range
+            ffmpeg("-f", "lavfi", "-i", f"sine=duration=20,volume={volume}", "-c:a", "aac", str(src))
+            m = meta(start=start, end=start + 20, video=str(src))
+            results.append(audio.compute_loudness(audio.extract_wav(m, self.dir), self.dir, m)["mean_db"])
+        self.assertGreater(results[0], results[1] + 20)
+
+    def test_render_refuses_another_videos_transcript(self):
+        write_json(self.dir / "meta.json", meta(source="b"))
+        write_json(self.dir / "transcript.json", {"media": meta(source="a"), "segments": []})
+        with self.assertRaises(ClipperError):
+            cli._transcript(self.dir)
+
+    def test_folder_names_do_not_clash(self):
+        infos = [{"title": "मेरा पॉडकास्ट", "id": "a1", "source": "u1"}, {"title": "日本語の動画", "id": "b2", "source": "u2"},
+                 {"title": "Weekly show", "id": "c3", "source": "u3"}, {"title": "Weekly show", "id": "d4", "source": "u4"},
+                 {"title": "Weekly show", "id": None, "source": "/one/Weekly show.mp4"},
+                 {"title": "Weekly show", "id": None, "source": "/two/Weekly show.mp4"}]
+        dirs = [default_out_dir(i, self.dir) for i in infos]
+        self.assertEqual(len(set(dirs)), len(infos))
+        self.assertEqual(dirs[0], default_out_dir(infos[0], self.dir))
+
+    def test_clip_is_rendered_again_when_it_changes(self):
+        video = self.dir / "v.mp4"
+        ffmpeg("-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=12", "-f", "lavfi", "-i",
+               "sine=duration=12", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(video))
+        m = {**meta(video=str(video)), "title": "t", "width": 320, "height": 180}
+        cfg = load_config(self.dir, overrides={"performance": "normal", "reframe": "blur",
+                                               "video": {"preset": "ultrafast"}})
+        out = self.dir / "clips" / "01_same.mp4"
+
+        def go(start, end):
+            render.render_clips(m, [{"start": start, "end": end, "title": "Same"}], words(24), self.dir, cfg)
+            return media_info(out)["duration"], out.stat().st_mtime_ns
+
+        first = go(0, 2)
+        self.assertEqual(go(0, 2), first)  # nothing changed: reused
+        second = go(4, 8)
+        self.assertAlmostEqual(first[0], 2, delta=0.2)
+        self.assertAlmostEqual(second[0], 4, delta=0.2)
+        out.write_bytes(b"\0" * 5000)      # broken file: made again
+        self.assertAlmostEqual(go(4, 8)[0], 4, delta=0.2)
+        self.assertEqual([p.name for p in out.parent.iterdir()], [out.name])
+
+    def test_banned_words_drop_the_moment(self):
+        ws = words(120)
+        ws[10]["word"] = "Competitor"
+        cfg = {"min_seconds": 5, "max_seconds": 20, "campaign": {"banned_words": ["competitor"]}}
+        clean, warnings = snap_moments([{"start": 0, "end": 12, "title": "bad"},
+                                        {"start": 30, "end": 42, "title": "good"}], ws, cfg)
+        self.assertEqual([c["title"] for c in clean], ["good"])
+        self.assertTrue(any("competitor" in w for w in warnings))
+
+    def test_curly_quotes_in_captions(self):
+        caption = "“I got fired before lunch” – that’s it"
+        good = json.dumps([{"start": 1, "end": 30, "title": "A", "captions": [caption]}], ensure_ascii=False)
+        for text in (good, good[:-1] + ",]", f"Here you go:\n```json\n{good}\n```"):
+            self.assertEqual(parse_llm_json(text)[0]["captions"], [caption])
+        self.assertEqual(parse_llm_json("[{“start”: 5, “end”: 30, “title”: “B”}]")[0]["title"], "B")
+
+    def test_length_limits(self):
+        def limits(user="", **over):
+            (self.dir / "clipper.yaml").write_text(user, encoding="utf-8")
+            c = load_config(self.dir, overrides={"performance": "normal", **over})
+            return c["min_seconds"], c["max_seconds"]
+        self.assertEqual(limits(), (20, 60))
+        self.assertEqual(limits(max_seconds=15.0), (7.5, 15.0))
+        self.assertEqual(limits("max_seconds: 15"), (7.5, 15))
+        self.assertEqual(limits(min_seconds=90.0), (90.0, 135.0))
+        self.assertEqual(limits(min_seconds=50.0, max_seconds=30.0), (30.0, 50.0))
+
+
+if __name__ == "__main__":
+    unittest.main()
