@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import platform
+import re
 import time
 import types
 from pathlib import Path
@@ -112,6 +113,27 @@ class _Progress:
         pass
 
 
+def _words(raw, offset: float) -> list[dict]:
+    """(start, end, text, probability) from Whisper -> our word dicts.
+
+    Whisper splits "$12,000" into " $12" + ",000" and "long-term" into " long" + "-term". The
+    missing space marks the second part as a continuation, so glue it back on. Only for parts
+    that start with a joining sign: Chinese and Japanese words never have spaces.
+    """
+    out: list[dict] = []
+    for start, end, text, p in raw:
+        word = str(text).strip()
+        if not word:
+            continue
+        if out and not str(text)[0].isspace() and re.match(r"[-,.:/'’%]", word):
+            out[-1]["word"] += word
+            out[-1]["end"] = round(float(end) + offset, 3)
+            continue
+        out.append({"start": round(float(start) + offset, 3), "end": round(float(end) + offset, 3),
+                    "word": word, "p": round(float(p), 3)})
+    return out
+
+
 def _transcribe_mlx(samples, model_name: str, lang, offset: float) -> tuple[list[dict], str]:
     import sys
     import mlx_whisper
@@ -132,9 +154,8 @@ def _transcribe_mlx(samples, model_name: str, lang, offset: float) -> tuple[list
         mt.tqdm = orig
     segments_out = []
     for seg in res.get("segments") or []:
-        words = [{"start": round(float(w["start"]) + offset, 3), "end": round(float(w["end"]) + offset, 3),
-                  "word": str(w["word"]).strip(), "p": round(float(w.get("probability", 1.0)), 3)}
-                 for w in (seg.get("words") or []) if str(w.get("word", "")).strip()]
+        words = _words(((w["start"], w["end"], w.get("word", ""), w.get("probability", 1.0))
+                        for w in (seg.get("words") or [])), offset)
         text = str(seg.get("text", "")).strip()
         if not words and not text:
             continue
@@ -171,9 +192,7 @@ def _transcribe_fw(samples, model_name: str, device: str, compute: str, lang, of
     total = info.duration or duration or 1
     last_pct = -5.0
     for seg in segments:
-        words = [{"start": round(w.start + offset, 3), "end": round(w.end + offset, 3),
-                  "word": w.word.strip(), "p": round(w.probability, 3)}
-                 for w in (seg.words or []) if w.word.strip()]
+        words = _words(((w.start, w.end, w.word, w.probability) for w in (seg.words or [])), offset)
         segments_out.append({"start": round(seg.start + offset, 3), "end": round(seg.end + offset, 3),
                              "text": seg.text.strip(), "words": words})
         pct = 100.0 * seg.end / total

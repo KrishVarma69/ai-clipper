@@ -254,6 +254,14 @@ class Regressions(unittest.TestCase):
         usual = schedule_times(4, {"schedule": {}})
         self.assertEqual([t[-5:] for t in usual], ["10:00", "14:00", "18:00", "10:00"])
 
+    def test_numbers_and_hyphens_stay_in_one_word(self):
+        def join(*parts):
+            return [w["word"] for w in transcribe._words([(i, i + 1, t, 0.9) for i, t in enumerate(parts)], 0.0)]
+        self.assertEqual(join(" than", " $12", ",000", " in", " 2", ".5", " long", "-term", " 75", "%"),
+                         ["than", "$12,000", "in", "2.5", "long-term", "75%"])
+        self.assertEqual(join("今日", "は", "いい"), ["今日", "は", "いい"])
+        self.assertEqual(transcribe._words([(1, 2, " $12", 1), (2, 3, ",000", 1)], 10.0)[0]["end"], 13.0)
+
     def test_length_limits(self):
         def limits(user="", **over):
             (self.dir / "clipper.yaml").write_text(user, encoding="utf-8")
