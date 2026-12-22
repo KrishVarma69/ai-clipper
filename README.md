@@ -102,7 +102,7 @@ Then ask *"set up AI Clipper"* once, and *"make 5 shorts from <link>"*.
 /ai-clipper:clip <video-url-or-file> [number-of-clips] [anything else in plain English]
 ```
 
-Run it from the folder where you want the clips; output goes to `./clips-output/<video-title>/`.
+Run it from the folder where you want the clips; output goes to `./clips-output/<video-title>-<code>/`.
 
 **1. Podcast or interview** (follows the speaker's face):
 

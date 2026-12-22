@@ -35,7 +35,7 @@ CLI = python3 "${CLAUDE_PLUGIN_ROOT}/scripts/clipper_cli.py"
 - Always keep the quotes around the script path and around every folder/file path:
   paths can contain spaces.
 - Run every command from the user's current working directory. Outputs go to
-  `./clips-output/<video-title>/`. Never write anything inside `${CLAUDE_PLUGIN_ROOT}`.
+  `./clips-output/<video-title>-<code>/`. Never write anything inside `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Inputs
 
@@ -76,7 +76,8 @@ explaining each step in plain language, then come back here.
    `> "<folder>/prepare.out" 2>&1 &`) so it can't hit the command timeout:
    `CLI prepare "<source>" --out "<folder from probe>" [--start ..] [--end ..] [--model ..] [--campaign ..] [--performance ..]`
    For a batch `.txt`, run `CLI prepare "links.txt"` without `--out`; it prints one
-   `OUTPUT_FOLDER:` line per video and `BATCH_READY: [...]` at the end.
+   `OUTPUT_FOLDER:` line per video and `BATCH_READY: [...]` at the end. A link that doesn't
+   work prints `FAILED: <link>` and the rest continue; tell the user which ones failed.
 3. While it runs, check progress with `CLI status "<folder>"` about once a minute and tell
    the user the stage and percentage (download -> transcribe -> done). Don't spam.
 4. It's finished when the output shows `READY: <folder>`. If it shows `ERROR:`, explain the
@@ -131,7 +132,7 @@ good moments; then pick fewer and say why.
 `CLI render "<folder>" --moments "<folder>/moments.json" [--reframe face|blur|split] [--campaign ..] [--facecam-box l,t,w,h] [--performance ..]`
 
 Rendering takes roughly 10-40 s per clip; for more than ~6 clips run it in the background
-too. It prints `WARNING:` lines when it had to adjust a moment (too long, overlapping,
+too. It prints `WARNING:` lines when it had to adjust or drop a moment (too long, overlapping,
 banned word). If a moment was dropped and the user wanted N clips, pick a replacement,
 update moments.json and render again (finished clips are cached).
 

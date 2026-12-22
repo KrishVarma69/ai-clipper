@@ -186,6 +186,9 @@ def snap_moments(moments: list[dict], words: list[dict], cfg: dict, window: list
                 warnings.append(f"Moment {k + 1} ({fmt_time(a)}) is only {b - a:.0f}s (min {min_s:.0f}s); kept anyway.")
         text = " ".join(w["word"] for w in words[si:ei + 1])
         hits = [bw for bw in banned if re.search(r"\b" + re.escape(bw) + r"\b", text.lower())]
+        if hits:
+            warnings.append(f"'{m.get('title') or fmt_time(a)}' contains banned word(s): {', '.join(hits)}; dropped.")
+            continue
         caps = [str(c).strip() for c in (m.get("captions") or []) if str(c).strip()]
         title = str(m.get("title") or text[:60]).strip()
         while len(caps) < 3:
@@ -196,9 +199,7 @@ def snap_moments(moments: list[dict], words: list[dict], cfg: dict, window: list
             score = 5.0
         cleaned.append({"start": round(a, 2), "end": round(b, 2), "duration": round(b - a, 2),
                         "title": title, "score": round(score, 1), "reason": str(m.get("reason") or "").strip(),
-                        "captions": caps[:3], "text": text, "banned_hits": hits})
-        if hits:
-            warnings.append(f"'{title}' contains banned word(s): {', '.join(hits)}.")
+                        "captions": caps[:3], "text": text})
     cleaned.sort(key=lambda x: -x["score"])
     chosen: list[dict] = []
     for m in cleaned:
@@ -339,27 +340,23 @@ def parse_llm_json(text: str) -> list[dict]:
     fence = re.search(r"```(?:json)?\s*(.*?)```", t, re.S)
     if fence:
         t = fence.group(1).strip()
-    t = t.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")
 
     def attempt(s: str):
-        try:
-            return json.loads(s)
-        except ValueError:
-            pass
-        s2 = re.sub(r",\s*([\]}])", r"\1", s)                      # trailing commas
-        s2 = re.sub(r"//[^\n]*", "", s2)                            # line comments
-        s2 = re.sub(r"([{,]\s*)([A-Za-z_]\w*)\s*:", r'\1"\2":', s2)  # unquoted keys
-        try:
-            return json.loads(s2)
-        except ValueError:
-            pass
-        # JS/Python-style single-quoted strings: 'text' -> "text" (only around JSON punctuation).
-        s3 = re.sub(r"(?<=[\[{:,])\s*'((?:[^'\\]|\\.)*)'\s*(?=[,}\]:])",
-                    lambda mo: json.dumps(mo.group(1)), s2)
-        try:
-            return json.loads(s3)
-        except ValueError:
-            return None
+        # As written first: curly quotes inside a caption are fine and must stay. Only if that
+        # fails, treat them as the JSON's own quotes.
+        for v in (s, re.sub("[‘’]", "'", re.sub("[“”]", '"', s))):
+            v2 = re.sub(r",\s*([\]}])", r"\1", v)                      # trailing commas
+            v2 = re.sub(r"//[^\n]*", "", v2)                            # line comments
+            v2 = re.sub(r"([{,]\s*)([A-Za-z_]\w*)\s*:", r'\1"\2":', v2)  # unquoted keys
+            # JS/Python-style single-quoted strings: 'text' -> "text" (only around JSON punctuation).
+            v3 = re.sub(r"(?<=[\[{:,])\s*'((?:[^'\\]|\\.)*)'\s*(?=[,}\]:])",
+                        lambda mo: json.dumps(mo.group(1)), v2)
+            for candidate in (v, v2, v3):
+                try:
+                    return json.loads(candidate)
+                except ValueError:
+                    pass
+        return None
 
     data = attempt(t)
     if data is None:
@@ -423,6 +420,10 @@ def build_prompt(lines: list[dict], cfg: dict, n: int, hours: bool) -> str:
     return "\n\n".join(parts)
 
 
+class AIUnavailable(ClipperError):
+    """The AI service is busy or unreachable right now (unlike a wrong key or model name)."""
+
+
 def call_llm(prompt: str, cfg: dict, provider: str) -> str:
     import requests
     ai = cfg.get("ai") or {}
@@ -444,12 +445,13 @@ def call_llm(prompt: str, cfg: dict, provider: str) -> str:
     try:
         r = requests.post(f"{base}/chat/completions", headers=headers, json=body, timeout=180)
     except requests.RequestException as e:
-        raise ClipperError(f"Couldn't reach {provider}: {e}")
+        raise AIUnavailable(f"Couldn't reach {provider}: {e}")
     if r.status_code == 404:
         raise ClipperError(f"{provider} says model '{model}' doesn't exist. Set ai.model in clipper.yaml "
                            "to a current model name from the provider's model list.")
     if r.status_code >= 400:
-        raise ClipperError(f"{provider} returned HTTP {r.status_code}: {r.text[:300]}")
+        busy = r.status_code in (408, 413, 429) or r.status_code >= 500
+        raise (AIUnavailable if busy else ClipperError)(f"{provider} returned HTTP {r.status_code}: {r.text[:300]}")
     try:
         return r.json()["choices"][0]["message"]["content"] or ""
     except (ValueError, KeyError, IndexError):
@@ -477,16 +479,16 @@ def llm_pick(transcript: dict, loud: dict, cfg: dict, n: int, provider: str,
     per = n if len(chunks) == 1 else max(2, math.ceil(n * 1.5 / len(chunks)))
     for i, ch in enumerate(chunks):
         log(f"Asking {provider} for moments (part {i + 1}/{len(chunks)})...")
-        reply = caller(build_prompt(ch, cfg, per, hours))
+        prompt = build_prompt(ch, cfg, per, hours)
         try:
-            found += parse_llm_json(reply)
-        except ValueError as e:
-            log(f"Couldn't read the AI reply ({e}); retrying once with a stricter request.")
-            reply = caller(build_prompt(ch, cfg, per, hours) + "\n\nIMPORTANT: output must be a valid JSON array only.")
             try:
-                found += parse_llm_json(reply)
-            except ValueError as e2:
-                log(f"Still unreadable ({e2}); skipping this part.")
+                found += parse_llm_json(caller(prompt))
+            except ValueError as e:
+                log(f"Couldn't read the AI reply ({e}); retrying once with a stricter request.")
+                found += parse_llm_json(caller(prompt + "\n\nIMPORTANT: output must be a valid JSON array only."))
+        except (ValueError, AIUnavailable) as e:
+            log(f"WARNING: no picks from part {i + 1}/{len(chunks)} "
+                f"({fmt_time(ch[0]['start'])}-{fmt_time(ch[-1]['end'])}), skipping it: {e}")
     if not found:
         raise ValueError("the AI returned no usable moments")
     return found

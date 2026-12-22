@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end test for AI Clipper. Not part of the plugin runtime.
 
-    python3 tests/e2e_test.py [--keep] [--lite] [--workdir "/tmp/clipper test"]
+    python3 tests/e2e_test.py [--lite] [--workdir "/tmp/clipper test"]
 
 Creates a 3-minute synthetic video (test pattern + tone with a loud section), a fake
 transcript.json with word timestamps, then runs prepare -> transcript -> render for all
@@ -87,6 +87,16 @@ def fake_transcript(seconds: int = 180) -> dict:
     return {"model": "fake", "language": "en", "offset": 0.0, "duration": seconds, "segments": segs}
 
 
+def seed_transcript(folder: Path, video: Path, seconds: int, model: str) -> None:
+    """Save a fake transcript that prepare accepts as its own, so Whisper isn't needed."""
+    from clipper.util import media_info, media_key
+    meta = {"request": {"source": str(video), "start": None, "end": None}, "video": str(video.resolve()),
+            "window": [0.0, media_info(video)["duration"]]}
+    folder.mkdir(parents=True, exist_ok=True)
+    data = {**fake_transcript(seconds), "media": media_key(meta), "model": model, "requested_language": None}
+    (folder / "transcript.json").write_text(json.dumps(data), encoding="utf-8")
+
+
 def probe(path: Path) -> dict:
     out = subprocess.run([FP, "-v", "error", "-print_format", "json", "-show_streams", "-show_format",
                           str(path)], capture_output=True, text=True)
@@ -158,7 +168,6 @@ def frame(video: Path, t: float, out: Path) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--keep", action="store_true")
     ap.add_argument("--workdir")
     ap.add_argument("--lite", action="store_true", help="run everything with performance: lite")
     a = ap.parse_args()
@@ -179,8 +188,8 @@ def main() -> int:
     vid = base / "my test video.mp4"
     make_video(vid)
     folder = base / "clips-output" / "test-video"
-    folder.mkdir(parents=True)
-    (folder / "transcript.json").write_text(json.dumps(fake_transcript()), encoding="utf-8")
+    from clipper.config import load_config
+    seed_transcript(folder, vid, 180, load_config(base)["whisper_model"])
 
     print("\n[3] prepare (local file, cached transcript)")
     p = run(["prepare", str(vid), "--out", str(folder)], base)
@@ -297,7 +306,6 @@ def main() -> int:
     def fake_caller(prompt):
         calls.append(prompt)
         return "not json at all" if len(calls) == 1 else '[{"start": 20, "end": 50, "title": "Retry worked", "score": 7}]'
-    from clipper.config import load_config
     cfg = load_config(base)
     tr = json.loads((folder / "transcript.json").read_text())
     got = llm_pick(tr, loud, cfg, 2, "groq", caller=fake_caller)
@@ -310,13 +318,13 @@ def main() -> int:
     links = base / "links.txt"
     links.write_text(f"# my batch\n{vid}\n{vid2}\n", encoding="utf-8")
     # Pre-seed transcripts so Whisper isn't needed on test tones.
+    from clipper.download import default_out_dir, probe as probe_source
+    outs = {v: default_out_dir(probe_source(str(v)), base) for v in (vid, vid2)}
     for v, secs in ((vid, 180), (vid2, 90)):
-        d = base / "clips-output" / v.stem.replace(" ", "-")
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "transcript.json").write_text(json.dumps(fake_transcript(secs)), encoding="utf-8")
+        seed_transcript(outs[v], v, secs, "tiny")
     p = run(["run", str(links), "--clips", "2", "--ai", "heuristic", "--reframe", "blur", "--model", "tiny"], base)
     for v in (vid, vid2):
-        d = base / "clips-output" / v.stem.replace(" ", "-")
+        d = outs[v]
         n = len(list((d / "clips").glob("*.mp4"))) if (d / "clips").exists() else 0
         check(n == 2, f"batch: 2 clips for '{v.name}' (got {n})")
 
@@ -330,8 +338,6 @@ def main() -> int:
     print(f"RESULT: {'ALL PASSED' if not failures else str(len(failures)) + ' FAILED'}")
     for f in failures:
         print("  - " + f)
-    if not a.keep and not failures:
-        pass  # keep artifacts for inspection by default when run by hand
     return 1 if failures else 0
 
 

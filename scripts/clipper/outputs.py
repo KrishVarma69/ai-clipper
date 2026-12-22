@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 import html
 import json
+import math
 import random
 from pathlib import Path
 
@@ -42,6 +43,8 @@ def schedule_times(n: int, cfg: dict) -> list[str]:
     per_day = max(1, int(sc.get("posts_per_day", 3)))
     first = int(sc.get("first_post_hour", 10))
     gap = float(sc.get("hours_between_posts", 4))
+    if gap > 0:  # only as many as fit before midnight; the rest move to the next day
+        per_day = min(per_day, max(1, math.ceil((24 - first) / gap)))
     day0 = dt.date.today() + dt.timedelta(days=1)
     out = []
     for i in range(n):
@@ -146,12 +149,11 @@ D.clips.forEach((c, i) => {
   const req = c.required_tags || [];
   const allTags = (c.posts||[]).map(p=>p.tags).join(' ').toLowerCase();
   const reqOk = req.every(t => allTags.includes(t.toLowerCase()));
-  const banned = (c.banned_hits||[]);
   const checks = [
     ['tags', 'Required mentions/hashtags present', reqOk ? (req.length? 'auto: all present' : 'auto: none required') : 'auto: MISSING'],
     ['hook', 'Hook lands in the first 2 seconds', ''],
     ['wm', 'No watermark / other creator\'s logo', ''],
-    ['brief', 'Follows the campaign brief', banned.length ? 'banned words: ' + banned.join(', ') : ''],
+    ['brief', 'Follows the campaign brief', ''],
   ];
   el.innerHTML = `
    <div><video controls preload="metadata" src="${esc(c.file)}"></video></div>
@@ -160,7 +162,7 @@ D.clips.forEach((c, i) => {
      <div class="meta"><span class="score">${esc(c.score)}/10</span>${fmt(c.start)}–${fmt(c.end)} · ${Math.round(c.duration)}s · ${esc(c.reframe)}${c.reframe_note? ' ('+esc(c.reframe_note)+')':''} · <code>${esc(c.file)}</code></div>
      <div class="reason">${esc(c.reason)}</div>
      ${(c.posts||[]).map((p,j)=>`<div class="cap"><div class="t"><div class="p">${esc(p.platform)}</div>${esc(p.caption)}\n${esc(p.tags)}</div><button data-c="${i}" data-p="${j}">Copy</button></div>`).join('')}
-     <div class="check">${checks.map(([k,label,auto])=>{const id=`c${i}-${k}`; const on = state[id] ?? (k==='tags' && reqOk); return `<label><input type="checkbox" id="${id}" ${on?'checked':''}> ${esc(label)} ${auto?`<span class="auto ${auto.includes('MISSING')||auto.includes('banned')?'bad':''}">${esc(auto)}</span>`:''}</label>`}).join('')}</div>
+     <div class="check">${checks.map(([k,label,auto])=>{const id=`c${i}-${k}`; const on = state[id] ?? (k==='tags' && reqOk); return `<label><input type="checkbox" id="${id}" ${on?'checked':''}> ${esc(label)} ${auto?`<span class="auto ${auto.includes('MISSING')?'bad':''}">${esc(auto)}</span>`:''}</label>`}).join('')}</div>
    </div>`;
   list.appendChild(el);
 });
