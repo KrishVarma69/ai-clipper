@@ -14,3 +14,8 @@ Every animated character uses the **house stickman**: a white round head with a 
 
 ## Stickman engine location
 The animation engine and its projects live in `~/power-through-time-studio`, its own git repo. Don't put them in this repo.
+
+## Docs lookups (Context7)
+`.mcp.json` registers the Context7 MCP server (read-only tools `resolve-library-id` and `query-docs`). Use it to check current APIs before writing code against FFmpeg, Playwright, FaceFusion, ONNX Runtime and similar libraries.
+- The API key is never stored in this repo. It is a network secret on the cloud environment, which the proxy adds to requests to mcp.context7.com.
+- Queries are sent to Upstash (Context7's maker). Never put private details, names or account data in a query.
