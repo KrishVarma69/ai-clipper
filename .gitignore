@@ -19,3 +19,6 @@ venv/
 Thumbs.db
 .idea/
 .vscode/
+
+# Review copies of rendered media (backed up to Google Drive, not git)
+deliverables/
