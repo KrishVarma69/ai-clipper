@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from . import __version__
-from .util import ClipperError, fmt_time, is_url, log, parse_time, read_json, write_json
+from .util import ClipperError, fmt_time, is_url, log, media_key, parse_time, read_json, write_json
 
 
 # ------------------------------------------------------------------ helpers
@@ -41,9 +41,9 @@ def _cfg(a, folder: Path | None = None) -> dict:
     if getattr(a, "no_variation", False):
         over["variation"] = {"enabled": False}
     if getattr(a, "facecam_box", None):
-        over.setdefault("split", {})["facecam_box"] = [float(x) for x in a.facecam_box.split(",")]
+        over.setdefault("split", {})["facecam_box"] = a.facecam_box
     if getattr(a, "gameplay_box", None):
-        over.setdefault("split", {})["gameplay_box"] = [float(x) for x in a.gameplay_box.split(",")]
+        over.setdefault("split", {})["gameplay_box"] = a.gameplay_box
     campaign = getattr(a, "campaign", None)
     if not campaign and folder:
         campaign = (read_json(folder / "meta.json", {}) or {}).get("campaign")
@@ -51,6 +51,17 @@ def _cfg(a, folder: Path | None = None) -> dict:
     from .perf import lower_priority
     lower_priority(cfg)
     return cfg
+
+
+def _time(text: str) -> float | None:
+    """--start / --end / --at. Raises ClipperError, which main() shows as a friendly message."""
+    try:
+        t = parse_time(text)
+        if t is None or 0 <= t < float("inf"):
+            return t
+    except ValueError:
+        pass
+    raise ClipperError(f"Can't read the time '{text}'. Use h:mm:ss, m:ss or seconds, e.g. 1:00:00 or 90.")
 
 
 def _folder(path: str) -> Path:
@@ -70,6 +81,9 @@ def _estimate_text(duration: float, cfg: dict) -> str:
     if duration > 3600 and est["model"] not in ("tiny", "base") and est["device"] == "cpu":
         msg += (" Tip: for videos over 1 hour use --model base, or a time range like "
                 "--start 1:00:00 --end 2:30:00, to go much faster.")
+    elif duration > 3 * 3600:
+        msg += (" Tip: videos over 3 hours need a lot of memory. If the computer slows down, do a part at a time "
+                "with a time range like --start 1:00:00 --end 2:30:00.")
     return msg
 
 
@@ -91,24 +105,33 @@ def cmd_check(a) -> int:
 def cmd_probe(a) -> int:
     from .download import default_out_dir, probe
     cfg = _cfg(a)
-    for src in _sources(a.source):
-        info = probe(src)
+    srcs = _sources(a.source)
+    ok = 0
+    for src in srcs:
+        try:
+            info = probe(src)
+        except ClipperError as e:
+            if len(srcs) == 1:
+                raise
+            print(f"FAILED: {src}\n{e}", flush=True)
+            continue
+        ok += 1
         dur = info["duration"]
-        s, e = parse_time(a.start), parse_time(a.end)
+        s, e = a.start, a.end
         if s is not None or e is not None:
             dur = (e if e is not None else dur) - (s or 0)
         print(json.dumps({"source": src, "title": info["title"], "duration": round(info["duration"], 1),
                           "duration_text": fmt_time(info["duration"]),
                           "folder": str(default_out_dir(info, Path.cwd())),
                           "estimate": _estimate_text(dur, cfg)}, ensure_ascii=False))
-    return 0
+    return 0 if ok else 1
 
 
 def prepare_one(src: str, a, cfg: dict, out: Path | None) -> Path:
     from .audio import compute_loudness, extract_wav
     from .download import default_out_dir, get_video, probe
     from .transcribe import transcribe
-    start, end = parse_time(a.start), parse_time(a.end)
+    start, end = a.start, a.end
     if out is None:
         info = probe(src)
         out = default_out_dir(info, Path.cwd())
@@ -128,10 +151,9 @@ def prepare_one(src: str, a, cfg: dict, out: Path | None) -> Path:
         meta["campaign"] = a.campaign
         write_json(out / "meta.json", meta)
     wav = extract_wav(meta, out, force=a.force)
-    offset = meta["window"][0]
     log.progress("loudness", 0)
-    loud = compute_loudness(wav, out, offset, force=a.force)
-    trans = transcribe(wav, out, cfg, offset, meta["window"][1] - meta["window"][0], force=a.force)
+    loud = compute_loudness(wav, out, meta, force=a.force)
+    trans = transcribe(wav, out, cfg, meta, force=a.force)
     n_words = sum(len(s.get("words", [])) for s in trans["segments"])
     log.progress("done", 100, f"prepared in {int(time.time() - t0)}s")
     log(f"Prepared: {n_words} words, {len(loud['peaks'])} loud seconds. Folder: {out}")
@@ -145,11 +167,10 @@ def cmd_prepare(a) -> int:
     folders = []
     for src in srcs:
         out = Path(a.out).expanduser() if a.out else None
-        if out and len(srcs) > 1:
-            from .download import probe
-            from .util import slugify
-            out = out / slugify(probe(src)["title"])
         try:
+            if out and len(srcs) > 1:
+                from .download import default_out_dir, probe
+                out = out / default_out_dir(probe(src), Path.cwd()).name
             folders.append(prepare_one(src, a, cfg, out))
         except ClipperError as e:
             if len(srcs) == 1:
@@ -171,15 +192,23 @@ def cmd_status(a) -> int:
     return 0
 
 
+def _transcript(f: Path) -> dict:
+    trans = read_json(f / "transcript.json")
+    if not trans:
+        raise ClipperError("No transcript yet. Run prepare first (it may still be running).")
+    # Transcripts made by older versions have no "media"; accept those as they are.
+    if trans.get("media") and trans["media"] != media_key(read_json(f / "meta.json", {})):
+        raise ClipperError("The transcript in this folder is from another video or time range. Run prepare again.")
+    return trans
+
+
 def cmd_transcript(a) -> int:
     from .select import SELECTION_RULES, chunk_lines, format_line, transcript_lines
     f = _folder(a.folder)
     cfg = _cfg(a, f)
-    trans = read_json(f / "transcript.json")
+    trans = _transcript(f)
     loud = read_json(f / "loudness.json", {"peaks": []})
     meta = read_json(f / "meta.json", {})
-    if not trans:
-        raise ClipperError("No transcript yet. Run prepare first (it may still be running).")
     lines = transcript_lines(trans, loud)
     if not lines:
         raise ClipperError("The transcript is empty (no speech detected).")
@@ -189,7 +218,10 @@ def cmd_transcript(a) -> int:
     if want in (None, "", "all"):
         idx = list(range(len(chunks)))
     else:
-        k = int(want)
+        try:
+            k = int(want)
+        except ValueError:
+            raise ClipperError(f"--chunk needs a number from 1 to {len(chunks)}, or 'all' (got '{want}').")
         if not 1 <= k <= len(chunks):
             raise ClipperError(f"Chunk {k} doesn't exist (there are {len(chunks)}).")
         idx = [k - 1]
@@ -223,9 +255,7 @@ def _finish_render(f: Path, moments: list[dict], cfg: dict, a, extra_warn: list[
     from .select import snap_moments
     from .transcribe import all_words
     meta = read_json(f / "meta.json")
-    trans = read_json(f / "transcript.json")
-    if not trans:
-        raise ClipperError("No transcript.json in the folder. Run prepare first.")
+    trans = _transcript(f)
     words = all_words(trans)
     n = getattr(a, "clips", None)
     clean, warns = snap_moments(moments, words, cfg, meta["window"], n=n)
@@ -284,7 +314,7 @@ def cmd_select(a) -> int:
     cfg = _cfg(a, f)
     n = a.clips or int(cfg.get("clips_per_video", 5))
     mode = a.ai or (cfg.get("ai") or {}).get("provider") or "heuristic"
-    trans = read_json(f / "transcript.json")
+    trans = _transcript(f)
     loud = read_json(f / "loudness.json", {"peaks": []})
     moments = pick_moments(trans, loud, cfg, n, mode)
     out = f / "moments.json"
@@ -322,7 +352,7 @@ def cmd_frame(a) -> int:
     import cv2
     f = _folder(a.folder)
     meta = read_json(f / "meta.json")
-    t = parse_time(a.at) if a.at else (meta["window"][0] + meta["window"][1]) / 2
+    t = a.at if a.at is not None else (meta["window"][0] + meta["window"][1]) / 2
     cap = cv2.VideoCapture(meta["video"])
     cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
     ok, img = cap.read()
@@ -378,16 +408,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("probe", help="show title, duration and time estimate without downloading")
     p.add_argument("source")
-    p.add_argument("--start")
-    p.add_argument("--end")
+    p.add_argument("--start", type=_time)
+    p.add_argument("--end", type=_time)
     common(p)
     p.set_defaults(func=cmd_probe)
 
     p = sub.add_parser("prepare", help="download, extract audio, transcribe, loudness")
     p.add_argument("source", help="URL, local video file, or a .txt file with one link per line")
-    p.add_argument("--out", help="output folder (default ./clips-output/<title>)")
-    p.add_argument("--start", help="only this part: start time (e.g. 1:00:00)")
-    p.add_argument("--end", help="only this part: end time (e.g. 2:30:00)")
+    p.add_argument("--out", help="output folder (default ./clips-output/<title>-<code>)")
+    p.add_argument("--start", type=_time, help="only this part: start time (e.g. 1:00:00)")
+    p.add_argument("--end", type=_time, help="only this part: end time (e.g. 2:30:00)")
     common(p)
     p.set_defaults(func=cmd_prepare)
 
@@ -419,23 +449,23 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("run", help="standalone: prepare + select + render in one go")
     p.add_argument("source")
     p.add_argument("--out")
-    p.add_argument("--start")
-    p.add_argument("--end")
+    p.add_argument("--start", type=_time)
+    p.add_argument("--end", type=_time)
     p.add_argument("--ai", help="heuristic, groq, gemini or openai")
     common(p)
     p.set_defaults(func=cmd_run)
 
     p = sub.add_parser("frame", help="save a screenshot with a grid (to find split-screen boxes)")
     p.add_argument("folder")
-    p.add_argument("--at", help="time, e.g. 12:30")
+    p.add_argument("--at", type=_time, help="time, e.g. 12:30")
     p.set_defaults(func=cmd_frame)
     return ap
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = build_parser()
-    a = ap.parse_args(argv)
     try:
+        a = ap.parse_args(argv)
         return a.func(a) or 0
     except ClipperError as e:
         print(f"\nERROR: {e}", file=sys.stderr, flush=True)

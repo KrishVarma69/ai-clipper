@@ -5,10 +5,11 @@ import csv
 import datetime as dt
 import html
 import json
+import math
 import random
 from pathlib import Path
 
-from .util import fmt_time
+from .util import banned_hits, fmt_time, log
 
 PLATFORM_TAGS = {"youtube": ["#shorts"], "tiktok": [], "instagram": ["#reels"]}
 
@@ -42,6 +43,8 @@ def schedule_times(n: int, cfg: dict) -> list[str]:
     per_day = max(1, int(sc.get("posts_per_day", 3)))
     first = int(sc.get("first_post_hour", 10))
     gap = float(sc.get("hours_between_posts", 4))
+    if gap > 0:  # only as many as fit before midnight; the rest move to the next day
+        per_day = min(per_day, max(1, math.ceil((24 - first) / gap)))
     day0 = dt.date.today() + dt.timedelta(days=1)
     out = []
     for i in range(n):
@@ -68,6 +71,12 @@ def write_outputs(folder: Path, meta: dict, clips: list[dict], cfg: dict, warnin
                          "mentions_hashtags": tag_text, "platform": platform,
                          "suggested_post_time": times[i]})
         c["required_tags"] = required if platforms else []
+        # Moments where a banned word is spoken are dropped earlier; this covers the written captions.
+        c["banned_hits"] = banned_hits(" ".join(p["caption"] for p in c["posts"]), cfg)
+        if c["banned_hits"]:
+            warnings.append(f"A caption for '{c['title']}' contains banned word(s): "
+                            f"{', '.join(c['banned_hits'])}. Change it before posting.")
+            log("WARNING: " + warnings[-1])
     with open(folder / "post_queue.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["file", "title", "caption", "mentions_hashtags", "platform",
                                           "suggested_post_time"])
@@ -215,7 +224,7 @@ clips.forEach(x => {
    </div>
    <div class="video"><video controls playsinline preload="metadata" src="${esc(String(c.file).split('/').map(encodeURIComponent).join('/'))}" aria-label="Clip ${i+1}"></video></div>
    <div class="body">
-     ${x.banned.length? `<div class="alert"><b>Banned word in this clip:</b> ${esc(x.banned.join(', '))}. Don't post it until that's cut.</div>`:''}
+     ${x.banned.length? `<div class="alert"><b>Banned word in a caption:</b> ${esc(x.banned.join(', '))}. Change the caption before you post.</div>`:''}
      ${c.reason? `<p class="reason">${esc(c.reason)}</p>`:''}
      <div class="stack"><h3>Captions</h3><div>${x.posts.map((p,j)=>{const n=esc(PLATFORM[p.platform]||p.platform); return `<div class="cap"><div><div class="plat">${n}</div><div>${esc(p.caption)}</div><div class="tags">${esc(p.tags)}</div></div><button type="button" data-c="${i}" data-p="${j}" aria-label="Copy ${n} caption for clip ${i+1}">Copy</button></div>`}).join('')}</div></div>
      <div class="check"><h3>Before you post</h3><div class="checks">${x.checks.map((k,j)=>`<label><input type="checkbox" data-c="${i}" data-k="${j}" ${isOn(x,k)?'checked':''}><span>${esc(k.label)}${k.note?`<span class="auto ${k.bad?'bad':''}">${esc(k.note)}</span>`:''}</span></label>`).join('')}</div></div>
