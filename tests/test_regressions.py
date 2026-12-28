@@ -6,6 +6,7 @@
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,7 +29,8 @@ from clipper import audio, cli, download, render, transcribe  # noqa: E402
 from clipper.config import load_config  # noqa: E402
 from clipper.download import default_out_dir  # noqa: E402
 from clipper.outputs import schedule_times, write_outputs  # noqa: E402
-from clipper.select import parse_llm_json, pick_moments, snap_moments  # noqa: E402
+from clipper.results import report  # noqa: E402
+from clipper.select import _skip_filler, parse_llm_json, pick_moments, snap_moments  # noqa: E402
 from clipper.util import ClipperError, banned_hits, media_info, write_json  # noqa: E402
 
 
@@ -116,6 +118,24 @@ class Regressions(unittest.TestCase):
         self.assertAlmostEqual(go(4, 8)[0], 4, delta=0.2)
         self.assertEqual([p.name for p in out.parent.iterdir()], [out.name])
 
+    def test_quiet_sound_is_raised_and_no_sound_is_fine(self):
+        def loudness(path):
+            err = subprocess.run([setup_env.ffmpeg_bin("ffmpeg"), "-hide_banner", "-i", str(path), "-af", "ebur128", "-f", "null", "-"],
+                                 capture_output=True, text=True).stderr
+            return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", err)[-1])
+        cfg = load_config(self.dir, overrides={"performance": "normal", "reframe": "blur", "video": {"preset": "ultrafast"}})
+        for name, sound in (("quiet", ["-f", "lavfi", "-i", "sine=duration=8,volume=-15dB", "-c:a", "aac"]), ("none", [])):
+            video = self.dir / f"{name}.mp4"
+            ffmpeg("-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30:duration=8", *sound,
+                   "-c:v", "libx264", "-preset", "ultrafast", str(video))
+            m = {**meta(video=str(video)), "title": name, "width": 320, "height": 180}
+            render.render_clips(m, [{"start": 0, "end": 6, "title": name}], words(24), self.dir, cfg)
+            out = self.dir / "clips" / f"01_{name}.mp4"
+            self.assertEqual(media_info(out)["has_audio"], bool(sound))
+            if sound:
+                self.assertLess(loudness(video), -30)
+                self.assertAlmostEqual(loudness(out), -14, delta=2)
+
     def test_banned_words_drop_the_moment(self):
         ws = words(120)
         ws[10]["word"] = "Competitor"
@@ -140,6 +160,52 @@ class Regressions(unittest.TestCase):
         self.assertEqual([c["banned_hits"] for c in data["clips"]], [["guaranteed"], []])
         self.assertEqual(len(data["warnings"]), 1)
         self.assertIn("'Bad'", data["warnings"][0])
+
+    def test_clip_keeps_the_line_it_was_picked_for(self):
+        def timed(text, start):
+            return [{"start": start + i * 0.4, "end": start + i * 0.4 + 0.35, "word": w} for i, w in enumerate(text.split())]
+        ws = (timed("That is where we are right now.", 0.0)
+              + timed("Well, you know, everybody wants to know how that works in space.", 3.0)
+              + timed("And how will it work here?", 7.9) + timed("It has a working toilet on board now.", 10.5))
+        cfg = {"min_seconds": 5, "max_seconds": 20}
+        # Asked for the middle of the good line, 2 s before the next sentence: keep the good line.
+        clean, _ = snap_moments([{"start": 5.9, "end": 13.6, "title": "x"}], ws, cfg)
+        self.assertTrue(clean[0]["opening"].startswith("everybody wants to know"), clean[0]["opening"])
+        self.assertTrue(clean[0]["closing"].endswith("on board now."))
+
+    def test_opening_filler_is_skipped(self):
+        def opening(text):
+            ws = [{"word": w} for w in text.split()]
+            return " ".join(w["word"] for w in ws[_skip_filler(ws, 0, len(ws) - 1):])
+        self.assertEqual(opening("And you know, folks often talk"), "folks often talk")
+        self.assertEqual(opening("So mine was Dr. Bob"), "mine was Dr. Bob")
+        for keep in ("So far it works", "Well done to you", "You know what happened", "Nobody listened"):
+            self.assertEqual(opening(keep), keep)
+
+    def test_caption_styles(self):
+        def caps(user="", **over):
+            (self.dir / "clipper.yaml").write_text(user, encoding="utf-8")
+            return load_config(self.dir, overrides=over)["captions"]
+        self.assertEqual((caps()["style"], caps()["font_size"], caps()["karaoke"]), ("classic", 82, True))
+        self.assertEqual(caps(captions={"style": "pop"})["words_per_line"], 1)
+        mine = caps("captions: {style: box, font_size: 50}")
+        self.assertEqual((mine["font_size"], mine["background"]), (50, True))  # own settings win
+        with self.assertRaises(ClipperError):
+            caps("captions: {style: fancy}")
+
+    def test_results_report(self):
+        f = self.dir / "q.csv"
+        rows = ["title,platform,score,seconds,views", "A,tiktok,9,25,\"3,000\"", "B,tiktok,7,40,1k", "C,tiktok,5,50,500",
+                "D,youtube,9,25,", "E,youtube,6,33,1.2M"]
+        f.write_text("\n".join(rows), encoding="utf-8")
+        text = report([f])
+        self.assertIn("4 posts with views", text)
+        self.assertIn("Too few", text)
+        self.assertIn("3.0x  A (tiktok, 3,000 views)", text)
+        for bad in (rows[:1], [rows[0], "A,tiktok,9,25,lots"], ["title,views", "A,5"]):
+            f.write_text("\n".join(bad), encoding="utf-8")
+            with self.assertRaises(ClipperError):
+                report([f])
 
     def test_curly_quotes_in_captions(self):
         caption = "“I got fired before lunch” – that’s it"

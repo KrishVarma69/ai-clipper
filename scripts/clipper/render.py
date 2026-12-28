@@ -271,6 +271,8 @@ def render_clips(meta: dict, moments: list[dict], words: list[dict], folder: Pat
                 encoder = pick_encoder(vcfg)
                 if encoder != "libx264":
                     log(f"Encoding with the hardware encoder {encoder}")
+            level = vcfg.get("loudness", -14)
+            sound = ["-af", f"loudnorm=I={float(level)}:TP=-1.5:LRA=11"] if level not in (None, False) else []
             part = work / f"{name}.part.mp4"  # moved into clips/ only once it's complete
 
             def encode(enc: str) -> None:
@@ -279,7 +281,7 @@ def render_clips(meta: dict, moments: list[dict], words: list[dict], folder: Pat
                 run_ffmpeg(["-ss", f"{m['start']:.3f}", "-i", video, "-t", f"{dur:.3f}",
                             "-filter_complex", fg, "-map", "[v]", "-map", "0:a:0?",
                             *encoder_args(enc, vcfg), "-r", str(fps),
-                            "-c:a", "aac", "-b:a", str(vcfg.get("audio_bitrate", "160k")), "-ar", "48000",
+                            *sound, "-c:a", "aac", "-b:a", str(vcfg.get("audio_bitrate", "160k")), "-ar", "48000",
                             "-movflags", "+faststart", str(part.resolve())],
                            cwd=work, what=f"Rendering clip {i}")
 
