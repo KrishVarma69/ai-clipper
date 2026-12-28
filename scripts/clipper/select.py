@@ -19,13 +19,16 @@ from .util import ClipperError, banned_hits, fmt_time, log, parse_time
 SELECTION_RULES = """\
 SELECTION RULES
 - Strong hook in the first 2 seconds: start AT the most interesting line or punchline, not the slow setup.
+- Test the first sentence on its own. Keep it if it holds a specific number, name, claim, conflict, confession or direct question. If it only makes sense after the line before it, or opens with a greeting, thanks or filler ("so", "well", "yeah, I think"), start later or pick another moment.
+- End on the payoff: the answer, the punchline or the strongest line. Cut before the speaker trails off or the next question starts.
 - Self-contained: makes sense with no context. Has a clear payoff or ending.
 - Length between {min_s} and {max_s} seconds.
 - Never start or end mid-sentence (times are snapped to word boundaries automatically, with 0.3 s padding before and 0.5 s after).
 - Avoid ad reads/sponsor segments, dead air, repeated content, and anything containing banned words. Follow the campaign brief.
 - Loud peaks (marked LOUD), laughter, strong opinions, surprising facts, conflict, emotional moments and story moments score high.
+- When the same story or answer comes up more than once, use only the best telling.
 - No overlapping clips. Spread picks across the whole video, not all from one section.
-- Captions: 3 distinct variants per clip (different wording and angle: e.g. a curiosity hook, a bold quote/claim, a question to the viewer). Do NOT add hashtags or @mentions yourself; the required ones are added automatically.
+- Captions: 3 distinct variants per clip (different wording and angle: e.g. a curiosity hook, a bold quote/claim, a question to the viewer). Be specific and true to the clip; no vague teases like "you won't believe this". Do NOT add hashtags or @mentions yourself; the required ones are added automatically.
 """
 
 MOMENT_SCHEMA = """\
@@ -109,14 +112,32 @@ def _is_sentence_end(words: list[dict], i: int) -> bool:
     return bool(SENT_END_RE.search(words[i]["word"])) or words[i + 1]["start"] - words[i]["end"] > 0.6
 
 
-def _start_index(words, t, search=2.0):
+def _start_index(words, t, back=5.0, ahead=1.0):
+    """The sentence start nearest to t. Looks further back than ahead: a few extra words are
+    fine, but starting at the next sentence would cut off the line the clip was picked for."""
     idx = next((i for i, w in enumerate(words) if w["end"] > t), len(words) - 1)
     best = None
     for i in range(max(0, idx - 40), min(len(words), idx + 40)):
-        if abs(words[i]["start"] - t) <= search and _is_sentence_start(words, i):
+        if -back <= words[i]["start"] - t <= ahead and _is_sentence_start(words, i):
             if best is None or abs(words[i]["start"] - t) < abs(words[best]["start"] - t):
                 best = i
     return best if best is not None else idx
+
+
+def _skip_filler(words: list[dict], i: int, last: int) -> int:
+    """Move past an opening like "Well, you know," or "And" so the clip starts on the real line."""
+    stop = min(last, i + 6)
+    while i < stop:
+        w, nxt = words[i]["word"].lower(), words[i + 1]["word"].lower()
+        if w in ("and", "but", "so", "or") and nxt.strip(",.?!") not in ("far", "many", "much", "few", "long"):
+            i += 1
+        elif w in ("and,", "but,", "so,", "or,", "well,", "yeah,", "okay,", "ok,", "um,", "uh,", "um", "uh"):
+            i += 1
+        elif (w, nxt) in (("you", "know,"), ("i", "mean,")) and i + 2 <= stop:
+            i += 2
+        else:
+            break
+    return i
 
 
 def _end_index(words, t, search=2.0):
@@ -165,6 +186,7 @@ def snap_moments(moments: list[dict], words: list[dict], cfg: dict, window: list
         si, ei = _start_index(words, s), _end_index(words, e)
         if ei < si:
             ei = si
+        si = _skip_filler(words, si, ei)
         a, b = _bounds(words, si, ei)
         # Too long: cut at the last sentence end that fits, else the last word that fits.
         if b - a > max_s:
@@ -198,7 +220,8 @@ def snap_moments(moments: list[dict], words: list[dict], cfg: dict, window: list
             score = 5.0
         cleaned.append({"start": round(a, 2), "end": round(b, 2), "duration": round(b - a, 2),
                         "title": title, "score": round(score, 1), "reason": str(m.get("reason") or "").strip(),
-                        "captions": caps[:3], "text": text})
+                        "captions": caps[:3], "text": text,
+                        "opening": " ".join(text.split()[:14]), "closing": " ".join(text.split()[-10:])})
     cleaned.sort(key=lambda x: -x["score"])
     chosen: list[dict] = []
     for m in cleaned:
@@ -293,7 +316,7 @@ def heuristic_pick(transcript: dict, loud: dict, cfg: dict, n: int) -> list[dict
         title = _title(hook)
         out.append({"start": c["start"], "end": c["end"], "title": title, "score": round(sc, 1),
                     "reason": "heuristic: " + _reason(c, loud),
-                    "captions": [hook[:140], f"Wait for the end... {title.lower()} 😳",
+                    "captions": [hook[:140], f"\"{_title(sents_txt[0], 12)}\"",
                                  f"Do you agree? \"{_title(sents_txt[-1], 10)}\""]})
     return out
 

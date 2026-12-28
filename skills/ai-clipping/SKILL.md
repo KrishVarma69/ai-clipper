@@ -99,6 +99,12 @@ Add `--force` only to redo everything.
 ### Selection rules
 - **Strong hook in the first 2 seconds:** start AT the most interesting line or the
   punchline, not the slow setup. The first sentence must make people stop scrolling.
+- **Test the first sentence on its own.** Keep it if it holds a specific number, name, claim,
+  conflict, confession or direct question. If it only makes sense after the line before it, or
+  opens with a greeting, thanks or filler ("so", "well", "yeah, I think"), start later or pick
+  another moment.
+- **End on the payoff:** the answer, the punchline or the strongest line. Cut before the
+  speaker trails off or the next question starts.
 - **Self-contained:** makes sense with zero context. Has a clear payoff or ending.
 - **Length** within the min/max from the header (default 20-60 s).
 - **Never start or end mid-sentence.** The renderer snaps to word boundaries (0.3 s padding
@@ -107,10 +113,11 @@ Add `--force` only to redo everything.
   a banned word. Follow the campaign brief exactly (topics, tone, what to feature).
 - **Score high:** loud peaks, laughter, strong opinions, surprising facts, conflict,
   emotional moments, story moments ("so this one time...").
+- When the same story or answer comes up more than once, use only the best telling.
 - **No overlapping clips. Spread picks across the whole video,** not all from one section.
 - **Captions:** 3 distinct variants per clip, each with a different wording and angle
   (e.g. curiosity hook / bold quote or claim / question to the viewer). Short, natural,
-  no clickbait lies. Don't add hashtags or @mentions: the campaign's required mentions and
+  specific and true to the clip; no vague teases like "you won't believe this". Don't add hashtags or @mentions: the campaign's required mentions and
   hashtags are added automatically, rotated per platform.
 
 3. Write `<folder>/moments.json` (Write tool), best first:
@@ -127,6 +134,10 @@ Add `--force` only to redo everything.
 Titles are short (they become file names). Pick exactly N unless the video doesn't have N
 good moments; then pick fewer and say why.
 
+4. Run `CLI render "<folder>" --moments "<folder>/moments.json" --dry-run`. It prints the words
+   each clip really opens and ends with after snapping. If an opening is weak or an ending is
+   cut short, change the times and check again before rendering.
+
 ## Step 3: render
 
 `CLI render "<folder>" --moments "<folder>/moments.json" [--reframe face|blur|split] [--campaign ..] [--facecam-box l,t,w,h] [--performance ..]`
@@ -137,7 +148,9 @@ banned word). If a moment was dropped and the user wanted N clips, pick a replac
 update moments.json and render again (finished clips are cached).
 If it warns about a banned word in a caption, rewrite that caption in moments.json and render again.
 
-Use `--dry-run` to see the snapped start/end times without rendering.
+**Caption style:** `--caption-style classic|clean|box|pop` (default `classic`). "clean" = smaller
+sentence case, "box" = text on a dark box, "pop" = one big word at a time. To keep a style, put
+`captions: {style: box}` in `./clipper.yaml`.
 
 ### Split mode (gaming / streams with a facecam)
 The facecam and gameplay boxes are `[left, top, width, height]` as fractions of the frame.
@@ -153,9 +166,15 @@ Keep it short:
 - one line per clip: `01. Title (0:45) - why it's good`
 - any warnings that matter (fallbacks to blur, dropped clips, banned words)
 - "Open `review.html` (double-click it) to watch every clip and copy the captions before
-  posting. `post_queue.csv` has a suggested schedule for a scheduler like Postiz or Buffer."
+  posting. Tick a clip's checks to mark it ready; `Save ready queue` then saves a schedule with
+  only the ready clips, for a scheduler like Postiz or Buffer."
 - one line: post each clip manually, follow the campaign brief, and don't post the same file
   to several accounts.
+
+## What worked
+When the user asks which clips did best: have them fill in the `views` column of their
+`post_queue.csv` files, then run `CLI results "<file>" ["<file>" ...]`. Under 20 posts, say
+it's too early to change anything. Past that, use the patterns when you pick the next clips.
 
 ## Campaigns
 If the user wants to save a campaign brief (required mentions, hashtags, banned words),

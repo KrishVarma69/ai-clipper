@@ -40,8 +40,14 @@ def probe(source: str) -> dict:
             if not entries:
                 raise ClipperError("That link is a playlist. Paste a link to a single video.")
             info = entries[0]
+        duration = float(info.get("duration") or 0)
+        if not duration and info.get("direct") and info.get("url"):
+            try:  # a plain link to a video file: read the length from the file itself
+                duration = media_info(info["url"])["duration"]
+            except ClipperError:
+                pass  # length stays unknown
         return {"source": source, "title": info.get("title") or info.get("id") or "video",
-                "duration": float(info.get("duration") or 0), "uploader": info.get("uploader"),
+                "duration": duration, "uploader": info.get("uploader"),
                 "id": info.get("id"), "is_live": bool(info.get("is_live"))}
     p = Path(source).expanduser()
     if not p.exists():

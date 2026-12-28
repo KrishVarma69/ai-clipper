@@ -76,6 +76,15 @@ def _fit_lengths(cfg: dict, given: dict) -> dict:
     return cfg
 
 
+def _caption_style(*layers: dict) -> dict:
+    """The preset for captions.style, taken from the first layer that names one."""
+    from .captions import STYLES
+    name = next((s for s in ((layer.get("captions") or {}).get("style") for layer in layers) if s), "classic")
+    if name not in STYLES:
+        raise ClipperError(f"captions.style must be one of: {', '.join(STYLES)} (got {name!r}).")
+    return {**STYLES[name], "style": name}
+
+
 def apply_campaign(cfg: dict, campaign: dict) -> dict:
     top = {k: v for k, v in campaign.items() if k in CAMPAIGN_TOP_LEVEL and v not in (None, "")}
     camp = {k: v for k, v in campaign.items() if k in CAMPAIGN_FIELDS}
@@ -103,15 +112,19 @@ def load_config(cwd: Path | None = None, campaign: str | None = None,
     profile = resolve_profile(requested)
     if profile["name"] == "lite":
         cfg = deep_merge(cfg, LITE_PRESET)
+    camp_path, camp_cfg = None, {}
+    if campaign:
+        camp_path = find_campaign(campaign, cwd)
+        camp_cfg = _load_yaml(camp_path) if camp_path else {}
+    cfg = deep_merge(cfg, {"captions": _caption_style(overrides or {}, camp_cfg, user_cfg)})
     cfg = _fit_lengths(deep_merge(cfg, user_cfg), user_cfg)
     cfg["_profile"] = profile
     cfg = apply_campaign(cfg, {})
     if campaign:
-        path = find_campaign(campaign, cwd)
-        if not path:
+        if not camp_path:
             raise ClipperError(f"Campaign '{campaign}' not found. Expected ./campaigns/{campaign}.yaml "
                                f"(create it with /ai-clipper:campaign {campaign}).")
-        data = _load_yaml(path)
+        data = camp_cfg
         data.setdefault("name", campaign)
         cfg = _fit_lengths(apply_campaign(cfg, data), data)
     if overrides:

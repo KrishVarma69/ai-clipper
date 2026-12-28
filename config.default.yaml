@@ -101,6 +101,12 @@ blur_strength: 25
 # ---------------------------------------------------------------------
 captions:
   enabled: true
+  # Ready-made looks. Any setting below that you put in clipper.yaml still wins.
+  #   classic = big capitals, the spoken word turns yellow
+  #   clean   = smaller sentence-case text, no color change
+  #   box     = sentence-case text on a solid dark box (readable on any background)
+  #   pop     = one very big yellow word at a time
+  style: classic
   font: Arial
   font_size: 82
   bold: true
@@ -116,6 +122,7 @@ captions:
   color: "#FFFFFF"
   highlight_color: "#FFE600"
   outline_color: "#000000"
+  background: false   # true = a solid box behind the text, in outline_color
   outline: 7
   shadow: 2
   # Color the word being spoken right now (karaoke style).
@@ -137,6 +144,7 @@ variation:
 # Video encoding
 # ---------------------------------------------------------------------
 video:
+  loudness: -14       # even out the sound to this level (LUFS, about what TikTok/Reels/Shorts use). false = leave as is
   # libx264 = CPU (best quality per MB). auto = a hardware encoder if one works
   # (NVIDIA h264_nvenc, Intel h264_qsv, AMD h264_amf, Mac h264_videotoolbox),
   # else libx264. Or name one of those encoders directly.

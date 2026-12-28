@@ -17,7 +17,8 @@ You get:
 
 - `clips/01_<title>.mp4`, ... at 1080x1920, 30 fps, with word-by-word animated captions
 - `review.html`: double-click it to watch every clip, see why it was picked, copy captions,
-  and tick a pre-posting checklist
+  and tick a pre-posting checklist. **Save ready queue** then saves a schedule with only the
+  clips you marked ready
 - `post_queue.csv`: file, caption, hashtags, platform and a suggested post time for each post
   (import it into a scheduler like Postiz or Buffer)
 - `captions.txt`: all captions, copy-paste friendly
@@ -166,6 +167,33 @@ split:
 Defaults live in [`config.default.yaml`](config.default.yaml), every setting commented
 in plain English. To change one, create `clipper.yaml` in the folder you work from and copy
 just the lines you want to change. Campaign files override both.
+
+### Caption styles
+
+| Style | Look |
+|---|---|
+| `classic` (default) | Big capitals, the spoken word turns yellow |
+| `clean` | Smaller sentence-case text, no color change |
+| `box` | Sentence-case text on a solid dark box, readable on any background |
+| `pop` | One very big yellow word at a time |
+
+Say *"use the box captions"*, pass `--caption-style box`, or keep it in `clipper.yaml`:
+
+```yaml
+captions:
+  style: box
+```
+
+### See what worked
+
+Type each post's views into the `views` column of `post_queue.csv` (`1234`, `12.5k` and `1.2M`
+all work), then ask Claude which clips did best, or run:
+
+```
+python3 "<plugin>/scripts/clipper_cli.py" results "clips-output/<name>/post_queue.csv"
+```
+
+It compares views by score and by length. It needs about 20 posts before the answer means much.
 
 ## Weak or older computers (lite mode)
 

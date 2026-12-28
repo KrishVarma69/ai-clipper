@@ -44,6 +44,8 @@ def _cfg(a, folder: Path | None = None) -> dict:
         over.setdefault("split", {})["facecam_box"] = a.facecam_box
     if getattr(a, "gameplay_box", None):
         over.setdefault("split", {})["gameplay_box"] = a.gameplay_box
+    if getattr(a, "caption_style", None):
+        over["captions"] = {"style": a.caption_style}
     campaign = getattr(a, "campaign", None)
     if not campaign and folder:
         campaign = (read_json(folder / "meta.json", {}) or {}).get("campaign")
@@ -76,6 +78,8 @@ def _estimate_text(duration: float, cfg: dict) -> str:
     from .transcribe import device_label, estimate_seconds
     est = estimate_seconds(duration, cfg)
     t = est["transcribe_s"]
+    if duration <= 0:
+        return f"The site doesn't say how long this video is, so there's no time estimate. {profile_text(cfg)}"
     msg = (f"Video length {fmt_time(duration)}. Transcribing with '{est['model']}' on {device_label(est['device'])} "
            f"takes roughly {max(1, round(t / 60))} min (plus download time). {profile_text(cfg)}")
     if duration > 3600 and est["model"] not in ("tiny", "base") and est["device"] == "cpu":
@@ -121,7 +125,7 @@ def cmd_probe(a) -> int:
         if s is not None or e is not None:
             dur = (e if e is not None else dur) - (s or 0)
         print(json.dumps({"source": src, "title": info["title"], "duration": round(info["duration"], 1),
-                          "duration_text": fmt_time(info["duration"]),
+                          "duration_text": fmt_time(info["duration"]) if info["duration"] else "unknown",
                           "folder": str(default_out_dir(info, Path.cwd())),
                           "estimate": _estimate_text(dur, cfg)}, ensure_ascii=False))
     return 0 if ok else 1
@@ -267,7 +271,8 @@ def _finish_render(f: Path, moments: list[dict], cfg: dict, a, extra_warn: list[
     write_json(f / "moments_final.json", clean)
     if getattr(a, "dry_run", False):
         for m in clean:
-            print(f"{fmt_time(m['start'])}-{fmt_time(m['end'])} ({m['duration']:.0f}s) {m['score']} {m['title']}")
+            print(f"{fmt_time(m['start'])}-{fmt_time(m['end'])} ({m['duration']:.0f}s) {m['score']} {m['title']}\n"
+                  f"    opens: \"{m['opening']}\"\n    ends:  \"{m['closing']}\"")
         return {"clips": clean}
     if getattr(a, "force", False):
         for old in (f / "clips").glob("*.mp4"):
@@ -348,6 +353,12 @@ def cmd_run(a) -> int:
     return 0 if ok else 1
 
 
+def cmd_results(a) -> int:
+    from .results import report
+    print(report([Path(f).expanduser() for f in a.files]))
+    return 0
+
+
 def cmd_frame(a) -> int:
     import cv2
     f = _folder(a.folder)
@@ -394,6 +405,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--model", help="whisper model: tiny, base, small, medium, large-v3")
         p.add_argument("--language", help="spoken language code, e.g. en")
         p.add_argument("--reframe", choices=["face", "blur", "split"])
+        p.add_argument("--caption-style", choices=["classic", "clean", "box", "pop"], help="look of the burned-in captions")
         p.add_argument("--facecam-box", help="split mode: left,top,width,height fractions")
         p.add_argument("--gameplay-box", help="split mode: left,top,width,height fractions")
         p.add_argument("--min-seconds", type=float)
@@ -454,6 +466,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ai", help="heuristic, groq, gemini or openai")
     common(p)
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("results", help="what worked: compare views across your posted clips")
+    p.add_argument("files", nargs="+", help="post_queue.csv files with the views column filled in")
+    p.set_defaults(func=cmd_results)
 
     p = sub.add_parser("frame", help="save a screenshot with a grid (to find split-screen boxes)")
     p.add_argument("folder")

@@ -6,6 +6,16 @@ from pathlib import Path
 
 W, H = 1080, 1920
 
+# captions.style presets. They only change what differs from the defaults (classic), and any
+# caption setting in clipper.yaml or a campaign still wins.
+STYLES = {
+    "classic": {},
+    "clean": {"uppercase": False, "font_size": 66, "words_per_line": 5, "karaoke": False, "outline": 4, "shadow": 3},
+    "box": {"uppercase": False, "font_size": 64, "words_per_line": 4, "karaoke": False, "background": True,
+            "outline": 16, "shadow": 0},
+    "pop": {"font_size": 128, "words_per_line": 1, "color": "#FFE600", "karaoke": False, "outline": 10, "shadow": 4},
+}
+
 
 def _ass_color(hex_rgb: str, alpha: int = 0) -> str:
     h = (hex_rgb or "#FFFFFF").lstrip("#")
@@ -57,6 +67,7 @@ def build_ass(words: list[dict], clip_start: float, clip_end: float, style: dict
     back_c = _ass_color("#000000", 0x80)
     bold = -1 if st.get("bold", True) else 0
     font = st.get("font", "Arial")
+    border = 3 if st.get("background") else 1  # 3 = a solid box in the outline color
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -67,7 +78,7 @@ YCbCr Matrix: TV.709
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,{font},{size},{base_c},{hi_c},{out_c},{back_c},{bold},0,0,0,100,100,0,0,1,{st.get('outline', 7)},{st.get('shadow', 2)},2,60,60,{margin_v},1
+Style: Cap,{font},{size},{base_c},{hi_c},{out_c},{back_c},{bold},0,0,0,100,100,0,0,{border},{st.get('outline', 7)},{st.get('shadow', 2)},2,60,60,{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
