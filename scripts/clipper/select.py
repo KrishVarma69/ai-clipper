@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 
 from .audio import loud_seconds
-from .util import ClipperError, fmt_time, log, parse_time
+from .util import ClipperError, banned_hits, fmt_time, log, parse_time
 
 SELECTION_RULES = """\
 SELECTION RULES
@@ -146,7 +146,6 @@ def snap_moments(moments: list[dict], words: list[dict], cfg: dict, window: list
     if not words:
         raise ClipperError("The transcript has no words (silent video or no speech found).")
     min_s, max_s = float(cfg["min_seconds"]), float(cfg["max_seconds"])
-    banned = [b.lower() for b in (cfg.get("campaign") or {}).get("banned_words") or [] if b]
     lo, hi = (window or [words[0]["start"], words[-1]["end"]])
     cleaned = []
     for k, m in enumerate(moments):
@@ -185,7 +184,7 @@ def snap_moments(moments: list[dict], words: list[dict], cfg: dict, window: list
             if b - a < min_s:
                 warnings.append(f"Moment {k + 1} ({fmt_time(a)}) is only {b - a:.0f}s (min {min_s:.0f}s); kept anyway.")
         text = " ".join(w["word"] for w in words[si:ei + 1])
-        hits = [bw for bw in banned if re.search(r"\b" + re.escape(bw) + r"\b", text.lower())]
+        hits = banned_hits(text, cfg)
         if hits:
             warnings.append(f"'{m.get('title') or fmt_time(a)}' contains banned word(s): {', '.join(hits)}; dropped.")
             continue
@@ -230,7 +229,6 @@ def heuristic_pick(transcript: dict, loud: dict, cfg: dict, n: int) -> list[dict
         raise ClipperError("No speech found in the transcript.")
     min_s, max_s = float(cfg["min_seconds"]), float(cfg["max_seconds"])
     target = (min_s + max_s) / 2
-    banned = [b.lower() for b in (cfg.get("campaign") or {}).get("banned_words") or [] if b]
     sents = _sentences(words)
     cands = []
     for k, (si, _) in enumerate(sents):
@@ -249,7 +247,7 @@ def heuristic_pick(transcript: dict, loud: dict, cfg: dict, n: int) -> list[dict
         b = words[best_end]["end"]
         text = " ".join(w["word"] for w in words[si:best_end + 1])
         low = text.lower()
-        if any(re.search(r"\b" + re.escape(bw) + r"\b", low) for bw in banned):
+        if banned_hits(low, cfg):
             continue
         dur = b - a
         n_words = best_end - si + 1

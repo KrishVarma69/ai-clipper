@@ -164,3 +164,11 @@ def write_json(path: Path, data) -> None:
 def media_key(meta: dict) -> dict:
     """What cached audio, loudness and transcripts were made from. Reuse them only if it matches."""
     return {k: meta.get(k) for k in ("request", "video", "window")}
+
+
+def banned_hits(text: str, cfg: dict) -> list[str]:
+    """The campaign's banned words found in text, as whole words. Also handles '#ad' and curly apostrophes."""
+    def norm(t) -> str:
+        return str(t).lower().replace("\u2019", "'").strip()
+    words = (norm(b) for b in (cfg.get("campaign") or {}).get("banned_words") or [])
+    return [w for w in words if w and re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", norm(text))]

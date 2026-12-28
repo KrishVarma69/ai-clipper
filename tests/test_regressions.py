@@ -27,9 +27,9 @@ import requests  # noqa: E402
 from clipper import audio, cli, download, render, transcribe  # noqa: E402
 from clipper.config import load_config  # noqa: E402
 from clipper.download import default_out_dir  # noqa: E402
-from clipper.outputs import schedule_times  # noqa: E402
+from clipper.outputs import schedule_times, write_outputs  # noqa: E402
 from clipper.select import parse_llm_json, pick_moments, snap_moments  # noqa: E402
-from clipper.util import ClipperError, media_info, write_json  # noqa: E402
+from clipper.util import ClipperError, banned_hits, media_info, write_json  # noqa: E402
 
 
 def words(n):
@@ -124,6 +124,22 @@ class Regressions(unittest.TestCase):
                                         {"start": 30, "end": 42, "title": "good"}], ws, cfg)
         self.assertEqual([c["title"] for c in clean], ["good"])
         self.assertTrue(any("competitor" in w for w in warnings))
+
+    def test_banned_words_match_whole_terms(self):
+        def hits(text, *banned):
+            return banned_hits(text, {"campaign": {"banned_words": list(banned)}})
+        self.assertEqual(hits("This is an #ad today", "#ad"), ["#ad"])
+        self.assertEqual(hits("I don\u2019t know", "don't"), ["don't"])
+        self.assertEqual(hits("We won 100 times", 100), ["100"])
+        self.assertEqual(hits("adding #adventure to classics", "ad", "#ad", "class"), [])
+
+    def test_banned_word_in_a_written_caption_is_flagged(self):
+        clips = [{"file": f"clips/{i}.mp4", "title": t, "score": 8, "start": 0, "end": 30, "duration": 30,
+                  "captions": [c, "b", "c"]} for i, (t, c) in enumerate([("Bad", "Guaranteed results"), ("Good", "a")])]
+        data = write_outputs(self.dir, {"title": "t"}, clips, {"campaign": {"banned_words": ["guaranteed"]}}, [])
+        self.assertEqual([c["banned_hits"] for c in data["clips"]], [["guaranteed"], []])
+        self.assertEqual(len(data["warnings"]), 1)
+        self.assertIn("'Bad'", data["warnings"][0])
 
     def test_curly_quotes_in_captions(self):
         caption = "“I got fired before lunch” – that’s it"

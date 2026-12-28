@@ -135,6 +135,7 @@ Rendering takes roughly 10-40 s per clip; for more than ~6 clips run it in the b
 too. It prints `WARNING:` lines when it had to adjust or drop a moment (too long, overlapping,
 banned word). If a moment was dropped and the user wanted N clips, pick a replacement,
 update moments.json and render again (finished clips are cached).
+If it warns about a banned word in a caption, rewrite that caption in moments.json and render again.
 
 Use `--dry-run` to see the snapped start/end times without rendering.
 

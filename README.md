@@ -53,9 +53,13 @@ Disk: the Python environment is ~1 GB, the "small" Whisper model ~500 MB (downlo
 In Claude Code:
 
 ```
-/plugin marketplace add Mocdew/ai-clipper
+/plugin marketplace add KrishVarma69/ai-clipper
 /plugin install ai-clipper@ai-clipper
 ```
+
+This is a fork of [Mocdew/ai-clipper](https://github.com/Mocdew/ai-clipper). If you already
+installed the original, run `/plugin marketplace remove ai-clipper` first: both use the
+same name.
 
 Then run the one-time setup, which checks Python and ffmpeg, tells you the exact install
 command for anything missing, and installs the Python packages into a private environment
@@ -71,7 +75,7 @@ Gemini CLI was replaced by Antigravity CLI (`agy`). The same repo installs there
 native plugin:
 
 ```
-agy plugin install https://github.com/Mocdew/ai-clipper
+agy plugin install https://github.com/KrishVarma69/ai-clipper
 ```
 
 Then, in an `agy` session, run the setup and clip:
@@ -91,7 +95,7 @@ instead of Claude.
 If you still have Gemini CLI (e.g. through Gemini Code Assist for enterprise):
 
 ```
-gemini extensions install https://github.com/Mocdew/ai-clipper
+gemini extensions install https://github.com/KrishVarma69/ai-clipper
 ```
 
 Then ask *"set up AI Clipper"* once, and *"make 5 shorts from <link>"*.
