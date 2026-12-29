@@ -1,0 +1,9 @@
+handle: "@powerthroughtimetv"
+name: Power Through Time
+# Local times. pilot gives each approved video the next free slot.
+post_times: ["12:10", "18:40"]
+art_kit: history
+accent_color: "#FFD400"
+# Shorts URLs of channels to scan for outliers (needs yt-dlp). Add your own.
+competitors: []
+placeholder_voice_pitch: 130

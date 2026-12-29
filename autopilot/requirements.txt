@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-dotenv
+PyYAML
+pillow
+httpx
+pyspellchecker
+# Optional, install only when you need them:
+# faster-whisper   # word timestamps for real voiceovers
+# av<17            # install together with faster-whisper: newer PyAV breaks it
+# anthropic        # LLM script writing
+# yt-dlp           # live competitor scanning

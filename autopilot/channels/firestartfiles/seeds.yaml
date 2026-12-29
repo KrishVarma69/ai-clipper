@@ -1,0 +1,22 @@
+topics:
+  - title: "The Far Lands: where Minecraft's terrain breaks"
+    sources:
+      - "Minecraft Wiki - Far Lands (Java Edition) - https://minecraft.wiki/w/Far_Lands_(Java_Edition)"
+      - "GamesRadar - Minecraft's most legendary journey to the Far Lands - https://www.gamesradar.com/after-13-years-minecrafts-most-legendary-journey-to-the-far-lands-has-just-passed-the-final-milestone-before-the-end"
+    script:
+      title: "You Walked Too Far"
+      caption: "Old Minecraft had an edge where the terrain math gave up."
+      hashtags: ["#gaming", "#shorts", "#minecraft", "#glitch"]
+      shots:
+        - {sentence: "You keep walking, and the world ahead of you tears apart.", highlight: [tears], renderer: ffmpeg, shot: "Glitching voxel wall sweeping in, impact shake", camera: shake, params: {scene: voxel_wall, from: 520}}
+        - {sentence: "Solid ground folds into walls that climb into the sky.", highlight: [walls], renderer: ffmpeg, shot: "Tilt up the repeating wall", camera: tilt_up, params: {scene: voxel_wall, from: 360, speed: 60}}
+        - {sentence: "Holes punch through them in long, broken rows.", highlight: [holes], renderer: ffmpeg, shot: "Close push into the torn wall", camera: push_in, params: {scene: voxel_wall, from: 150, speed: 40}}
+        - {sentence: "You are about twelve million blocks from where you started.", highlight: [million], renderer: ffmpeg, shot: "HUD distance readout filling", camera: push_in, params: {scene: hud, number: "12,550,821", label: "BLOCKS FROM SPAWN"}}
+        - {sentence: "These are the Far Lands, and nobody built them.", highlight: [nobody], renderer: blender, shot: "3D case file reveal, pushing camera", camera: push_in, params: {scene: prop, text: "FAR LANDS", camera_move: push_in, accent_color: "#FF5A1F"}}
+        - {sentence: "Out here, the math that shapes your terrain simply breaks.", highlight: [breaks], renderer: ffmpeg, shot: "HUD overflow warning with glitch bars", camera: shake, params: {scene: hud, number: "OVERFLOW", label: "TERRAIN NOISE"}}
+        - {sentence: "The same shapes smear outward, over and over.", highlight: [smear], renderer: ffmpeg, shot: "Pan across the smeared walls", camera: pan_left, params: {scene: voxel_wall, from: 260, speed: 130}}
+        - {sentence: "Your game starts to stutter and choke.", highlight: [choke], renderer: ffmpeg, shot: "Frame counter collapsing", camera: shake, params: {scene: hud, number: "LAG", label: "FRAME RATE DROPPING"}}
+        - {sentence: "The Beta one point eight update removed it in 2011.", highlight: [removed], renderer: ffmpeg, shot: "Patch card slams in", camera: pull_out, params: {scene: prop, text: "PATCHED 2011"}}
+        - {sentence: "To see it now, you load version Beta one point seven point three.", highlight: [load], renderer: ffmpeg, shot: "Version readout", camera: push_in, params: {scene: hud, number: "B1.7.3", label: "LAST VERSION WITH IT"}}
+        - {sentence: "One player walked for fourteen years to reach it.", highlight: [years], renderer: ffmpeg, shot: "Lone walker against a parallax horizon", camera: pan_right, params: {scene: walker}}
+        - {sentence: "And if you start today, that wall is still waiting.", highlight: [waiting], renderer: ffmpeg, shot: "Wall rushes the camera, then cut to black", camera: push_in, params: {scene: voxel_wall, from: 420, speed: 190}}

@@ -1,0 +1,16 @@
+{
+  "templates": {
+    "prop_reveal": {
+      "blend": "prop_reveal.blend",
+      "description": "Camera rig, three lights, backdrop, a hero image plane and a title text.",
+      "objects": {"camera": "Camera", "text": "Title", "image_plane": "Hero", "accent_light": "AccentLight", "prop": "Prop"},
+      "parameters": {
+        "text": {"type": "string", "max_length": 40, "default": ""},
+        "texture_path": {"type": "image_path", "default": ""},
+        "camera_move": {"type": "enum", "values": ["push_in", "pull_out", "orbit", "rise"], "default": "push_in"},
+        "accent_color": {"type": "color", "default": "#FFD400"},
+        "duration_sec": {"type": "number", "min": 0.5, "max": 10, "default": 2.5}
+      }
+    }
+  }
+}

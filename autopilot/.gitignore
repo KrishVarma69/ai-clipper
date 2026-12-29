@@ -1,0 +1,6 @@
+.env
+data/
+exports/
+*.blend1
+__pycache__/
+channels/*/blender_templates/*.blend

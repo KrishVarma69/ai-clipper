@@ -1,0 +1,24 @@
+# Fact-checked topics. A topic with a `script` can be produced with no LLM configured.
+topics:
+  - title: "The Great Molasses Flood, Boston 1919"
+    sources:
+      - "History.com - The Great Molasses Flood of 1919 - https://www.history.com/news/the-great-molasses-flood-of-1919"
+      - "City of Boston - 100 years ago today molasses crashes through Boston's North End - https://www.boston.gov/news/100-years-ago-today-molasses-crashes-through-bostons-north-end"
+    script:
+      title: "You Can't Outrun This Wave"
+      caption: "Boston, 1919. A storage tank bursts and the street fills with molasses."
+      hashtags: ["#history", "#shorts", "#boston", "#disaster"]
+      shots:
+        - {sentence: "You hear rivets popping, and a brown wall is coming straight for you.", highlight: [you], renderer: ffmpeg, shot: "Impact shake: the wave is already charging the running figure", camera: shake, params: {scene: wave, tone: molasses, reach: 0.62}}
+        - {sentence: "It is molasses, and it moves faster than you can run.", highlight: [molasses], renderer: ffmpeg, shot: "Speed readout, wave racing under it", camera: push_in, params: {scene: number, number: "35 MPH", label: "TOP SPEED, ABOUT"}}
+        - {sentence: "Behind you, a tank fifty feet tall has just burst apart.", highlight: [tank], renderer: ffmpeg, shot: "Cutaway tank cracking under pressure, tilt up", camera: tilt_up, params: {scene: tank}}
+        - {sentence: "More than two million gallons tear down Commercial Street.", highlight: [gallons], renderer: blender, shot: "3D case card reveal, orbiting camera", camera: orbit, params: {scene: prop, text: "2.3M GALLONS", camera_move: orbit, accent_color: "#FF9A1F"}}
+        - {sentence: "The wave towers far above your head.", highlight: [wave], renderer: ffmpeg, shot: "Wave looming over the figure, tilt up", camera: tilt_up, params: {scene: wave, tone: molasses, reach: 0.35}}
+        - {sentence: "It buckles the steel supports of the elevated railway.", highlight: [steel], renderer: ffmpeg, shot: "Parallax debris field, pan right", camera: pan_right, params: {scene: debris, variant: railway}}
+        - {sentence: "It rips buildings right off their foundations.", highlight: [buildings], renderer: ffmpeg, shot: "Building cross-section as the flood rises inside", camera: shake, params: {scene: cutaway}}
+        - {sentence: "Then it knocks you down, and swimming is useless.", highlight: [useless], renderer: ffmpeg, shot: "Figure sinking while the surface climbs", camera: push_in, params: {scene: trapped}}
+        - {sentence: "Every move you make only pulls you deeper.", highlight: [deeper], renderer: ffmpeg, shot: "Deeper: surface overtakes the figure, tilt down", camera: tilt_down, params: {scene: trapped, level: 1010, rise: 80, sink: 55}}
+        - {sentence: "The cold January air makes it grip even harder.", highlight: [harder], renderer: ffmpeg, shot: "Cross-section, level still high, pull out", camera: pull_out, params: {scene: cutaway, level: 1000, rise: 40}}
+        - {sentence: "Rescuers wade in up to their waists to reach you.", highlight: [rescuers], renderer: ffmpeg, shot: "Debris drifting past, pan left", camera: pan_left, params: {scene: debris, variant: rescue}}
+        - {sentence: "Twenty-one people never make it out, and about one hundred fifty are hurt.", highlight: [never], renderer: ffmpeg, shot: "Map: the spill spreading through the North End", camera: push_in, params: {scene: map}}
+        - {sentence: "The tank had leaked for years, so its owners painted it brown.", highlight: [brown], renderer: ffmpeg, shot: "Hard push on the cracking tank, then cut to black", camera: push_in, params: {scene: tank, variant: finale}}
