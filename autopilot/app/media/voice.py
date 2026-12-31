@@ -119,6 +119,8 @@ def produce(channel, sentences, work, voice_file=None, pitch=150):
     if voice_file:
         raw = work / ("voice_input" + voice_file.suffix.lower())
         if voice_file.resolve() != raw.resolve():
+            for old in work.glob("voice_input.*"):
+                old.unlink()
             shutil.copyfile(voice_file, raw)
         source = "file"
     elif elevenlabs(channel, " ".join(sentences), work / "voice_tts.mp3"):

@@ -101,6 +101,12 @@ def reject(video_id: int, body: Reason):
     return {"ok": True}
 
 
+@app.post("/api/videos/{video_id}/unschedule")
+def unschedule(video_id: int):
+    pilot.unschedule(video_id)
+    return {"ok": True}
+
+
 @app.post("/api/videos/{video_id}/posted")
 def posted(video_id: int):
     pilot.mark_posted(video_id)

@@ -157,6 +157,8 @@ function card(video) {
       () => act(() => api(`/api/videos/${video.id}/render`, "POST"), "Render queued")));
   if (["needs_you", "qa_failed", "failed", "needs_script", "scripted"].includes(video.status) && video.script)
     row.append(button("Edit script", () => editScript(video)));
+  if (video.status === "scheduled") row.append(button("Unschedule", () =>
+    act(() => api(`/api/videos/${video.id}/unschedule`, "POST"), "Back in Needs you")));
   if (video.status === "scheduled") row.append(button("Mark posted", () =>
     act(() => api(`/api/videos/${video.id}/posted`, "POST"), "Marked posted"), "go"));
   if (video.status === "posted") {

@@ -25,6 +25,10 @@ In the dashboard press **Run Next Batch**, or from the terminal:
 python autopilot.py batch --channel powerthroughtimetv
 ```
 
+**Use your own voice:** read the script, save it as `.wav` or `.mp3`, then run `snip` with
+`--voice` and `chief` (below). Later re-renders keep that recording. A scheduled video must be
+unscheduled first (button on the card, or `python autopilot.py unschedule --channel ... --video-id N`).
+
 One stage at a time (each can be re-run):
 
 ```bash

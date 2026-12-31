@@ -61,11 +61,16 @@ def run(channel, video_id, voice_file=None):
     if blocking:
         raise ValueError("fix script.json first: " + "; ".join(blocking))
 
+    if voice_file and not Path(voice_file).is_file():
+        raise ValueError(f"voice file not found: {voice_file}")
+
     def step(text):
         db.update("videos", video_id, status="producing", step=text, error="")
         db.log("snip", channel, text, video_id=video_id, brain_hash=brain.hash)
 
     work = config.video_dir(video_id)
+    # A re-render keeps the recording you gave this video earlier.
+    voice_file = voice_file or next(iter(sorted(work.glob("voice_input.*"))), None)
     try:
         step("voiceover and word timings")
         channel_cfg = config.channel_config(channel)

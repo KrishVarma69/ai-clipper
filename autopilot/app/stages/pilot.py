@@ -80,6 +80,19 @@ def reject(video_id, reason):
     db.log("pilot", video["channel"], f"rejected: {reason}", "ok", video_id)
 
 
+def unschedule(video_id):
+    """Back to 'Needs you', e.g. to re-voice it. Removes its export so the old file can't be uploaded by mistake."""
+    video = db.get_video(video_id)
+    if video["status"] != "scheduled":
+        raise ValueError("only a scheduled video can be unscheduled")
+    brain_mod.load(video["channel"], "pilot", video_id)
+    for folder in (config.EXPORTS_DIR / video["channel"]).glob(f"{video_id:04d}-*"):
+        shutil.rmtree(folder)
+    db.update("videos", video_id, status="needs_you", scheduled_at=None, step="unscheduled")
+    brain_mod.append_feedback(video["channel"], "unscheduled", video["title"])
+    db.log("pilot", video["channel"], "unscheduled", "ok", video_id)
+
+
 def mark_posted(video_id):
     """You posted it by hand (or an adapter did). Dry runs never mark anything posted by themselves."""
     video = db.get_video(video_id)

@@ -166,3 +166,21 @@ def test_end_to_end_without_blender(monkeypatch, tmp_path):
     assert video["status"] == "needs_you"
     assert any(s["fallback_reason"] for s in video["render"]["shots"])
     assert captions.safe_zone({})["bottom"] == 420
+
+
+def test_unschedule_returns_to_review_and_removes_the_export(sandbox):
+    video_id = reviewable()
+    pilot.approve(video_id)
+    pilot.unschedule(video_id)
+    video = db.get_video(video_id)
+    assert (video["status"], video["scheduled_at"]) == ("needs_you", None)
+    assert list((sandbox / "exports" / HISTORY).iterdir()) == []
+    with pytest.raises(ValueError):
+        pilot.unschedule(video_id)
+
+
+def test_wrong_voice_path_leaves_the_card_alone():
+    video_id = reviewable()
+    with pytest.raises(ValueError, match="voice file not found"):
+        snip.run(HISTORY, video_id, "no/such/file.wav")
+    assert db.get_video(video_id)["status"] == "needs_you"

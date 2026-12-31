@@ -58,6 +58,8 @@ def main():
     p = stage("chief", "run the QA gate")
     p.add_argument("--video-id", type=int, required=True)
     stage("pilot", "export scheduled videos")
+    p = stage("unschedule", "move a scheduled video back to review")
+    p.add_argument("--video-id", type=int, required=True)
     p = stage("batch", "research, script, render and QA the next video(s)")
     p.add_argument("--count", type=int, default=1)
     stage("test-shot", "render one sample Blender shot")
@@ -89,6 +91,10 @@ def main():
         for c in chief.run(channel, args.video_id):
             print(f"{c['status'].upper():<5} {c['name']}: {c['detail']}")
         return 0 if db.get_video(args.video_id)["status"] == "needs_you" else 2
+    elif args.command == "unschedule":
+        db.get_video(args.video_id, channel)
+        pilot.unschedule(args.video_id)
+        print(f"video {args.video_id} is back in 'Needs you'")
     elif args.command == "pilot":
         for video_id, when, note in pilot.run(channel):
             print(f"video {video_id} @ {when}: {note}")
