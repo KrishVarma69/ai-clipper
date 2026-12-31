@@ -17,7 +17,7 @@ KEYS = ("ANTHROPIC_API_KEY", "LLM_MODEL", "ELEVENLABS_API_KEY", "ENABLE_AUTOPOST
 
 @pytest.fixture
 def tmp_path():
-    """Like pytest's tmp_path, but made with a plain mkdir.
+    r"""Like pytest's tmp_path, but made with a plain mkdir.
 
     pytest creates tmp_path with mode 0o700, which on Windows (Python 3.12.4+) sets an
     owner-only ACL. Where files end up owned by BUILTIN\Administrators, child processes
