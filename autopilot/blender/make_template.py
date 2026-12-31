@@ -9,11 +9,15 @@ import bpy
 out = sys.argv[sys.argv.index("--") + 1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+# Blender 5.0+ always gives materials and worlds a node tree; use_nodes is deprecated there
+# (removal planned for 6.0), so only set it on older versions.
+NEEDS_USE_NODES = bpy.app.version < (5, 0, 0)
 
 
 def material(name, color, emission=0.0, roughness=0.5):
     mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
+    if NEEDS_USE_NODES:
+        mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (*color, 1)
     bsdf.inputs["Roughness"].default_value = roughness
@@ -69,7 +73,8 @@ for name, location, energy, color in (
         light.rotation_euler = (-light.location.copy()).to_track_quat("-Z", "Y").to_euler()
 
 world = bpy.data.worlds.new("World")
-world.use_nodes = True
+if NEEDS_USE_NODES:
+    world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.008, 0.006, 0.012, 1)
 scene.world = world
 bpy.ops.wm.save_as_mainfile(filepath=out)

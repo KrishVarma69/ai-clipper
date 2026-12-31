@@ -8,7 +8,6 @@ import json
 import re
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 from .. import config
@@ -93,16 +92,23 @@ def render(channel, params, duration, out, template=TEMPLATE, card=None):
         note = "cached"
         if not cache.is_file():
             cache.parent.mkdir(parents=True, exist_ok=True)
-            with tempfile.TemporaryDirectory() as tmp:
-                job = Path(tmp) / "job.json"
+            # A plain mkdir, not tempfile: on Windows, mkdtemp's owner-only ACL can stop the
+            # ffmpeg child process from reading the frames Blender wrote there.
+            tmp = cache.parent / f"{key}.work"
+            shutil.rmtree(tmp, ignore_errors=True)
+            tmp.mkdir()
+            try:
+                job = tmp / "job.json"
                 job.write_text(json.dumps({**values, "objects": manifest(channel)[template]["objects"],
                                            "frames": max(1, round(values["duration_sec"] * config.FPS)),
                                            "fps": config.FPS, "width": config.WIDTH, "height": config.HEIGHT,
-                                           "out_dir": tmp}), encoding="utf-8")
+                                           "out_dir": str(tmp)}), encoding="utf-8")
                 _run(binary, [str(blend), "--python", str(SCRIPTS / "render_shot.py"), "--", str(job)], timeout)
                 partial = cache.with_suffix(".part.mp4")
-                ffmpeg.run(["-framerate", config.FPS, "-i", Path(tmp) / "f%04d.png", *motion.ENCODE, partial])
+                ffmpeg.run(["-framerate", config.FPS, "-i", tmp / "f%04d.png", *motion.ENCODE, partial])
                 partial.replace(cache)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
             note = "rendered"
         shutil.copyfile(cache, out)
         return True, f"{note} with {Path(binary).name} ({key})"

@@ -107,6 +107,11 @@ def main():
 
 
 if __name__ == "__main__":
+    # Windows pipes default to the ANSI code page: titles with curly quotes print as
+    # mojibake, and characters outside it (emoji, other scripts) raise UnicodeEncodeError.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     try:
         sys.exit(main())
     except (ValueError, RuntimeError) as exc:
